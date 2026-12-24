@@ -3,7 +3,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { POST } from './api/check.js';
 
-const FILES = { '/': ['index.html', 'text/html'], '/loan.js': ['loan.js', 'text/javascript'] };
+const FILES = { '/': ['index.html', 'text/html'], '/loan.js': ['loan.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
 
 http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/check') {

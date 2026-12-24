@@ -1,4 +1,4 @@
-import { interpret, spokenNumbers } from '../public/loan.js';
+import { FITS, answersFor, interpret, spokenNumbers } from '../public/loan.js';
 
 const FIELDS = ['principal', 'rate', 'months', 'fee', 'emi'];
 const PROMPT = `You get a spoken Indian loan offer and the list of numbers in it, already converted. Say which number is which, as JSON.
@@ -55,10 +55,15 @@ const fail = (status, error) => Response.json({ error }, { status });
 
 export async function POST(request) {
   try {
-    const audio = (await request.formData().catch(() => null))?.get('audio');
+    const form = await request.formData().catch(() => null);
+    const audio = form?.get('audio'), field = form?.get('field');
     if (!(audio instanceof Blob) || !/^(audio|video)\/[\w.+-]+/.test(audio.type)) return fail(400, 'no-audio');
     if (audio.size > 4_000_000) return fail(413, 'too-long');
     const transcript = await listen(audio);
+    if (field) { // reply to a single question: no AI needed to sort one number
+      const options = Object.hasOwn(FITS, field) ? answersFor(field, transcript) : [];
+      return options.length ? Response.json({ transcript, options }) : fail(422, 'unclear');
+    }
     // Saaras can invent a word for silence; an offer always has a number in it.
     const numbers = spokenNumbers(transcript);
     if (!numbers.length) return fail(422, 'unclear');

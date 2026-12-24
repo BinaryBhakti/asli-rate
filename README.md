@@ -2,7 +2,7 @@
 
 **The agent said 12%. The real rate is 24.2%.**
 
-Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EMI. Both hide what the loan really costs. With Asli Rate you say the offer aloud in Hindi, Hinglish or English, check the numbers it heard, and see the real yearly rate and the extra rupees you will pay.
+Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EMI. Both hide what the loan really costs. With Asli Rate you describe the offer in your own words, in Hindi, Hinglish or English. The app asks for anything you left out, then shows the real yearly rate and the extra rupees you will pay.
 
 Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
 
@@ -10,11 +10,13 @@ Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
 
 ## What works today
 
-- Speak an offer (up to 28 seconds) and see the numbers filled in for you to confirm or change.
+- Speak an offer in any order (up to 28 seconds), or type it. No format to learn.
+- Missing details are asked one at a time. Each answer can be spoken, tapped or typed, and "don't know" is always an option.
+- A summary to confirm or change before any result.
 - Real yearly rate, monthly instalment and extra cost, including the fees you enter.
-- Asks when something is missing ("how many months?") instead of guessing.
 - Asks which one you meant when it hears two values ("EMI 1800... 5800").
-- Refuses numbers that cannot be right, such as instalments that never repay the loan.
+- Refuses numbers that cannot be right, such as instalments that never repay the loan, or an EMI too small for the quoted rate.
+- Three questions to ask the agent before signing.
 
 ## Sarvam products used
 
@@ -47,7 +49,7 @@ npm run dev                  # http://localhost:3000
 
 ## Privacy
 
-No login, no database, no analytics. A recording goes to our server and on to Sarvam's API. The app does not save or log it. The API key stays on the server.
+No login, no database, no analytics. A recording goes to our server and on to Sarvam's API. The app does not save or log it. The API key stays on the server. The page loads its font (Anek Devanagari) from Google Fonts, so Google sees that request.
 
 ## Limitations
 

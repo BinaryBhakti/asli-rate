@@ -34,9 +34,12 @@ export function calculate(o) {
   if (fee >= p) return { error: 'fee' };
 
   const r = rate / 1200;
-  const emi = o.emi ?? (o.type === 'reducing' && r ? (p * r) / (1 - (1 + r) ** -n) : (p * (1 + (rate / 1200) * n)) / n);
+  const reducingEmi = r ? (p * r) / (1 - (1 + r) ** -n) : p / n;
+  const emi = o.emi ?? (o.type === 'reducing' ? reducingEmi : (p * (1 + r * n)) / n);
   // Rounded instalments may fall a few rupees short; anything more means a number is wrong.
   if (emi * n < p - n) return { error: 'too-little' };
+  // Reducing is the cheapest a quoted rate can be. A smaller EMI than that means the numbers contradict each other.
+  if (o.emi != null && rate > 0 && emi < reducingEmi * 0.99) return { error: 'mismatch', expectedEmi: reducingEmi };
   return { emi, realRate: apr(p - fee, emi, n), extra: Math.max(0, emi * n - p) + fee, total: emi * n + fee };
 }
 
@@ -74,7 +77,8 @@ const FILLER = new Set(['नहीं', 'नही', 'मतलब', 'सॉर�
 const TOKEN = /\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?|%|[\p{L}\p{M}]+|[^\s]/gu;
 
 // "सवा लाख, 5800, 2 साल" -> [{n:125000}, {n:5800}, {n:2, unit:'year'}]; `near` = says the same thing as the one before.
-export function spokenNumbers(text) {
+// `answer`: the person is replying to one question, so a bare "चौबीस" is a number.
+export function spokenNumbers(text, answer = false) {
   const t = (plain(text).match(TOKEN) ?? []);
   const digits = (x) => (/^\d/.test(x ?? '') ? Number(x.replaceAll(',', '')) : undefined);
   const out = [];
@@ -94,7 +98,7 @@ export function spokenNumbers(text) {
     let scale = 1;
     while (Object.hasOwn(SCALE, t[i] ?? '')) scale *= SCALE[t[i++]];
     // "दो" also means "give": a bare number word only counts next to a unit.
-    if (word && !scaled && !Object.hasOwn(UNIT, t[i] ?? '')) return null;
+    if (word && !answer && !scaled && !Object.hasOwn(UNIT, t[i] ?? '')) return null;
     return { n: n * scale, scale, end: i, start };
   };
 
@@ -117,13 +121,19 @@ export function spokenNumbers(text) {
 
 const FEE_WORD = /(?<![\p{L}\p{M}])(फीस?|चार्ज|प्रोसेसिंग|खर्चा?|fees?|charges?|processing)(?![\p{L}\p{M}])/u;
 
-const FITS = {
+export const FITS = {
   principal: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
   emi: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
   fee: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
   rate: (s) => (s.unit === 'rate' || !s.unit) && [s.n],
   months: (s) => s.unit !== 'rate' && [s.unit === 'year' ? s.n * 12 : s.n],
 };
+
+// Values that could answer one question, latest first.
+export function answersFor(field, transcript) {
+  const all = spokenNumbers(transcript, true).flatMap((s) => FITS[field](s) || []);
+  return [...new Set(all.reverse())];
+}
 
 // Keep an AI-suggested number only if it was really spoken. Two values for one thing -> ask, never pick.
 export function interpret(transcript, ai) {

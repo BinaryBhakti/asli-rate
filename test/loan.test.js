@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apr, calculate, interpret, spokenNumbers } from '../public/loan.js';
+import { answersFor, apr, calculate, interpret, spokenNumbers } from '../public/loan.js';
 
 const near = (a, b, d = 0.05) => assert.ok(Math.abs(a - b) < d, `${a} is not close to ${b}`);
 const none = { principal: null, rate: null, months: null, fee: null, emi: null };
@@ -63,4 +63,19 @@ test('a clear offer needs no questions', () => {
   assert.deepEqual(r.ask, {}); assert.deepEqual(r.alsoHeard, []);
   assert.equal(interpret('1 लाख, 1 साल 6 महीने, 12% flat', { ...none, principal: 1e5, rate: 12, months: 18 }).offer.months, 18);
   assert.equal(interpret('1 लाख, 1 साल 6 महीने, 12% flat', { ...none, principal: 1e5, rate: 12, months: 18 }).ask.months, undefined);
+});
+
+test('spots a quoted rate that the EMI contradicts', () => {
+  const r = calculate({ principal: 1e5, rate: 13, emi: 10000, months: 10 });
+  assert.equal(r.error, 'mismatch'); near(r.expectedEmi, 10605.46, 0.01);
+  assert.equal(calculate({ principal: 1e5, rate: 12, emi: 5167, months: 24 }).error, undefined);
+  assert.equal(calculate({ principal: 20000, rate: 15, emi: 970, months: 24, fee: 400 }).error, undefined);
+});
+
+test('reads a reply to one question', () => {
+  assert.deepEqual(answersFor('months', 'दो साल'), [24]);
+  assert.deepEqual(answersFor('months', 'चौबीस'), [24]);
+  assert.deepEqual(answersFor('principal', 'एक लाख रुपये'), [100000]);
+  assert.deepEqual(answersFor('emi', '1800, नहीं 5800'), [5800, 1800]);
+  assert.deepEqual(answersFor('rate', 'दो साल'), []);
 });

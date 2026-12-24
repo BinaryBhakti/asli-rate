@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asli Rate: लोन का असली ब्याज</title>
+<style>
+  :root { --ink: #1d2a26; --muted: #5a6a64; --bg: #f6f4ec; --card: #fff; --line: #d5d3c6; --brand: #0b6b4f; --alert: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.5 system-ui, "Noto Sans Devanagari", sans-serif; }
+  main { max-width: 30rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { margin: 0; font-size: 1.9rem; }
+  p { margin: .4rem 0 1rem; }
+  .muted { color: var(--muted); font-size: 1rem; }
+  button { font: inherit; font-weight: 600; min-height: 3.25rem; padding: .5rem 1rem; border: 0; border-radius: .75rem; background: var(--brand); color: #fff; width: 100%; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  button.live { background: var(--alert); }
+  button.pick { width: auto; min-height: 2.75rem; margin: .4rem .4rem 0 0; background: #fff; color: var(--brand); border: 2px solid var(--brand); }
+  :focus-visible { outline: 3px solid #e09f1f; outline-offset: 2px; }
+  form, #result { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; margin-top: 1.25rem; }
+  .field { margin-bottom: 1rem; }
+  label { display: block; font-weight: 600; }
+  input, select { font: inherit; width: 100%; min-height: 3rem; padding: .4rem .75rem; border: 1px solid #84908b; border-radius: .6rem; background: #fff; color: inherit; }
+  .asked input, .asked select { border: 2px solid var(--alert); }
+  .hint { color: var(--alert); font-size: 1rem; }
+  #rate { font-size: 4rem; line-height: 1.1; font-weight: 800; color: var(--alert); margin: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Asli Rate</h1>
+  <p>एजेंट ने जो लोन बताया, बोलिए। असली सालाना ब्याज देखिए।</p>
+  <button id="mic" type="button">🎙️ बोलिए</button>
+  <p id="status" class="muted" role="status">जैसे: “एक लाख का लोन, बारह परसेंट फ्लैट, दो साल, ढाई हज़ार फीस।”</p>
+
+  <form id="offer" hidden novalidate>
+    <p id="heard" class="muted"></p>
+    <p><strong>ये नंबर सही हैं? गलत हो तो बदल दीजिए।</strong></p>
+    <div class="field"><label for="principal">लोन या सामान की कीमत (₹)</label><input id="principal" inputmode="decimal" autocomplete="off"></div>
+    <div class="field"><label for="months">कितने महीने</label><input id="months" inputmode="numeric" autocomplete="off"></div>
+    <div class="field"><label for="emi">हर महीने की किस्त / EMI (₹)</label><input id="emi" inputmode="decimal" autocomplete="off"></div>
+    <div class="field"><label for="ratein">बताया गया ब्याज (% सालाना)</label><input id="ratein" inputmode="decimal" autocomplete="off"></div>
+    <div class="field"><label for="type">ब्याज का तरीका</label>
+      <select id="type"><option value="">पता नहीं</option><option value="flat">Flat (पूरी रकम पर)</option><option value="reducing">Reducing (बची रकम पर)</option></select></div>
+    <div class="field"><label for="fee">प्रोसेसिंग फीस और दूसरे चार्ज (₹)</label><input id="fee" inputmode="decimal" autocomplete="off"></div>
+    <p id="also" class="hint" hidden></p>
+    <button>असली रेट दिखाइए</button>
+  </form>
+
+  <section id="result" hidden tabindex="-1" aria-live="polite">
+    <p class="muted" id="told"></p>
+    <p>असली सालाना रेट</p>
+    <p id="rate"></p>
+    <p id="extra"></p>
+    <p id="nofee" class="hint" hidden>फीस नहीं बताई गई। एजेंट से पूछिए, फीस होगी तो असली रेट और बढ़ेगा।</p>
+    <p class="muted">यह सिर्फ़ हिसाब है, लोन लेने या न लेने की सलाह नहीं।</p>
+  </section>
+</main>
+<script type="module">
+import { calculate } from './loan.js';
+
+const $ = (id) => document.getElementById(id);
+const INPUT = { principal: 'principal', months: 'months', emi: 'emi', rate: 'ratein', type: 'type', fee: 'fee' };
+const HINT = {
+  principal: 'लोन कितने का है?', months: 'कितने महीने या साल? एजेंट से पूछिए।', emi: 'हर महीने की किस्त कितनी है?',
+  rate: 'ब्याज कितना बताया?', type: 'Flat या reducing? एजेंट से पूछिए।',
+};
+const ERROR = {
+  'no-audio': 'रिकॉर्डिंग नहीं मिली। फिर से बोलिए।', 'too-long': 'रिकॉर्डिंग बहुत लंबी है। छोटा बोलिए।',
+  unclear: 'आवाज़ साफ़ नहीं आई। पास से फिर बोलिए।', busy: 'अभी बहुत लोग पूछ रहे हैं। एक मिनट बाद कोशिश कीजिए।',
+  range: 'कोई नंबर सही नहीं लगता। ऊपर देखिए।', fee: 'फीस लोन जितनी या उससे ज़्यादा नहीं हो सकती। नंबर देखिए।',
+  'too-little': 'इतनी किस्तों से लोन ही पूरा नहीं होता। किस्त या महीने देखिए।',
+};
+const rupees = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+const say = (text) => { $('status').textContent = text; };
+
+let recorder, timer;
+
+$('mic').onclick = async () => {
+  if (recorder?.state === 'recording') return recorder.stop();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { return say('माइक की इजाज़त नहीं मिली। ब्राउज़र में माइक चालू कीजिए।'); }
+  const chunks = [];
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = (e) => chunks.push(e.data);
+  recorder.onstop = () => {
+    clearTimeout(timer);
+    stream.getTracks().forEach((t) => t.stop());
+    $('mic').className = ''; $('mic').textContent = '🎙️ फिर से बोलिए';
+    check(new Blob(chunks, { type: recorder.mimeType }));
+  };
+  recorder.start();
+  timer = setTimeout(() => recorder.stop(), 28_000); // Sarvam's quick API takes up to 30 s
+  $('mic').className = 'live'; $('mic').textContent = '⏹ हो गया';
+  $('offer').hidden = $('result').hidden = true;
+  say('सुन रहे हैं…');
+};
+
+async function check(audio) {
+  $('mic').disabled = true;
+  say('समझ रहे हैं…');
+  try {
+    const body = new FormData();
+    body.set('audio', audio);
+    const res = await fetch('/api/check', { method: 'POST', body });
+    const data = await res.json();
+    if (!res.ok) return say(ERROR[data.error] ?? 'अभी सेवा नहीं चल रही। थोड़ी देर बाद कोशिश कीजिए।');
+    show(data);
+  } catch { say('इंटरनेट नहीं चल रहा। फिर कोशिश कीजिए।'); }
+  finally { $('mic').disabled = false; }
+}
+
+function question(field, options = []) {
+  const input = $(INPUT[field]), box = input.parentElement;
+  box.classList.add('asked');
+  const hint = Object.assign(document.createElement('div'), { className: 'hint', textContent: HINT[field] });
+  box.append(hint);
+  if (field === 'type') return;
+  for (const v of options) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pick', textContent: v.toLocaleString('en-IN') });
+    b.onclick = () => { input.value = v; };
+    hint.append(document.createElement('br'), b);
+  }
+}
+function clearQuestions() {
+  document.querySelectorAll('.asked').forEach((b) => { b.classList.remove('asked'); b.querySelector('.hint').remove(); });
+}
+
+function show({ transcript, offer, ask, alsoHeard }) {
+  $('heard').textContent = `सुना: “${transcript}”`;
+  clearQuestions();
+  for (const k in INPUT) $(INPUT[k]).value = offer[k] ?? '';
+  for (const k in ask) question(k, ask[k]);
+  const extra = alsoHeard.filter((n) => !Object.values(ask).flat().includes(n));
+  $('also').hidden = !extra.length;
+  $('also').textContent = `यह भी सुना, पर हिसाब में नहीं जोड़ा: ${extra.map(rupees).join(', ')}`;
+  $('offer').hidden = false;
+  say(Object.keys(ask).length ? 'लाल वाली जानकारी भर दीजिए।' : 'नंबर देख लीजिए।');
+}
+
+$('offer').onsubmit = (e) => {
+  e.preventDefault();
+  const num = (id) => { const s = $(id).value.replace(/[,₹%\s]/g, ''); return s === '' ? null : Number(s); };
+  const offer = { principal: num('principal'), months: num('months'), emi: num('emi'), rate: num('ratein'), fee: num('fee'), type: $('type').value || null };
+  const r = calculate(offer);
+  clearQuestions();
+  $('result').hidden = true;
+  if (r.need) { r.need.forEach((k) => question(k)); say('लाल वाली जानकारी भर दीजिए।'); return $(INPUT[r.need[0]]).focus(); }
+  if (r.error) { say(ERROR[r.error]); return $('status').scrollIntoView({ block: 'center' }); }
+  $('told').textContent = offer.rate == null ? 'ब्याज नहीं बताया गया' : `एजेंट ने बताया: ${offer.rate}%${offer.type ? ' ' + offer.type : ''}`;
+  $('rate').textContent = r.realRate.toFixed(1) + '%';
+  $('extra').textContent = `किस्त ${rupees(r.emi)} × ${offer.months} महीने। आप ${rupees(r.extra)} ज़्यादा चुकाएँगे।`;
+  $('nofee').hidden = offer.fee != null;
+  $('result').hidden = false;
+  $('result').focus();
+  say('');
+};
+</script>
+</body>
+</html>

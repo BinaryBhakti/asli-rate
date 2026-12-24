@@ -1,0 +1,168 @@
+// All of the app's arithmetic. Used by the server, the page and the tests.
+// The AI only suggests which spoken number is which; nothing here trusts it.
+
+const pv = (r, emi, n) => (r ? (emi * (1 - (1 + r) ** -n)) / r : emi * n);
+
+// Yearly rate (%) as in RBI's Key Facts Statement: monthly IRR on the money actually received, x 12.
+export function apr(net, emi, months) {
+  let lo = 0, hi = 10;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (pv(mid, emi, months) > net) lo = mid; else hi = mid;
+  }
+  return lo * 1200;
+}
+
+export function missing(o) {
+  const need = ['principal', 'months'].filter((k) => o[k] == null);
+  if (o.emi == null) {
+    if (o.rate == null) need.push('emi');
+    else if (o.rate !== 0 && !o.type) need.push('type');
+  }
+  return need;
+}
+
+// Returns { need } | { error } | the result. Input can come straight from a form, so check it all.
+export function calculate(o) {
+  const need = missing(o);
+  if (need.length) return { need };
+  const { principal: p, months: n, rate } = o;
+  const fee = o.fee ?? 0;
+  const ok = (x, min, max) => Number.isFinite(x) && x >= min && x <= max;
+  if (!ok(p, 1, 1e9) || !Number.isInteger(n) || !ok(n, 1, 480) || !ok(fee, 0, 1e9) ||
+      (o.emi != null ? !ok(o.emi, 1, 1e9) : !ok(rate, 0, 200))) return { error: 'range' };
+  if (fee >= p) return { error: 'fee' };
+
+  const r = rate / 1200;
+  const emi = o.emi ?? (o.type === 'reducing' && r ? (p * r) / (1 - (1 + r) ** -n) : (p * (1 + (rate / 1200) * n)) / n);
+  // Rounded instalments may fall a few rupees short; anything more means a number is wrong.
+  if (emi * n < p - n) return { error: 'too-little' };
+  return { emi, realRate: apr(p - fee, emi, n), extra: Math.max(0, emi * n - p) + fee, total: emi * n + fee };
+}
+
+// ---- Reading numbers out of a transcript ----
+
+// Drop the nukta and level common spelling variants, so हज़ार/हजार, पाँच/पांच and पन्द्रह/पंद्रह compare equal.
+const plain = (s) => s.normalize('NFD').replace(/\u093c/g, '').replace(/ँ|न्(?=[दत])/g, 'ं').replaceAll('ठ्ठ', 'ट्ठ')
+  .replace(/नवे(?!\p{L})/gu, 'नबे').normalize('NFC').toLowerCase();
+
+// Saaras usually writes digits, but sometimes words ("एक लाख"). 1-99 in order.
+const ONE_TO_99 = `
+  एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पन्द्रह सोलह सत्रह अठारह उन्नीस बीस
+  इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस
+  इकतालीस बयालीस तैंतालीस चौवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरेपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ
+  इकसठ बासठ तिरेसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उनासी अस्सी
+  इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानबे बानबे तिरानबे चौरानबे पंचानबे छियानबे सत्तानबे अट्ठानबे निन्यानबे`;
+
+const PREFIX = { साढे: 0.5, सवा: 0.25, पौने: -0.25 };
+const WORDS = {
+  ...Object.fromEntries(plain(ONE_TO_99).trim().split(/\s+/).map((w, i) => [w, i + 1])),
+  डेढ: 1.5, ढाई: 2.5, छः: 6, पचानबे: 95,
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12,
+};
+const SCALE = {
+  सौ: 100, हजार: 1e3, लाख: 1e5, करोड: 1e7,
+  hundred: 100, thousand: 1e3, k: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, crore: 1e7,
+};
+const UNIT = {
+  '%': 'rate', percent: 'rate', परसेंट: 'rate', पर्सेंट: 'rate', प्रतिशत: 'rate', फीसदी: 'rate', टका: 'rate',
+  साल: 'year', सालों: 'year', वर्ष: 'year', year: 'year', years: 'year',
+  महीने: 'month', महीना: 'month', महीनों: 'month', माह: 'month', month: 'month', months: 'month',
+};
+const FILLER = new Set(['नहीं', 'नही', 'मतलब', 'सॉरी', 'या', 'no', 'not', 'sorry', 'or', 'actually']);
+
+const TOKEN = /\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?|%|[\p{L}\p{M}]+|[^\s]/gu;
+
+// "सवा लाख, 5800, 2 साल" -> [{n:125000}, {n:5800}, {n:2, unit:'year'}]; `near` = says the same thing as the one before.
+export function spokenNumbers(text) {
+  const t = (plain(text).match(TOKEN) ?? []);
+  const digits = (x) => (/^\d/.test(x ?? '') ? Number(x.replaceAll(',', '')) : undefined);
+  const out = [];
+  let gapIsFiller = false;
+
+  const read = (i) => {
+    const start = i;
+    const add = Object.hasOwn(PREFIX, t[i] ?? '') ? PREFIX[t[i++]] : null;
+    let n = digits(t[i]);
+    let word = false;
+    if (n === undefined && Object.hasOwn(WORDS, t[i] ?? '')) { n = WORDS[t[i]]; word = true; }
+    if (n !== undefined) i++;
+    const scaled = Object.hasOwn(SCALE, t[i] ?? '');
+    // A bare "लाख" may follow a number word we failed to read, so do not take it as 1 lakh.
+    if (n === undefined && !(scaled && add !== null)) return null;
+    n = (n ?? 1) + (add ?? 0);
+    let scale = 1;
+    while (Object.hasOwn(SCALE, t[i] ?? '')) scale *= SCALE[t[i++]];
+    // "दो" also means "give": a bare number word only counts next to a unit.
+    if (word && !scaled && !Object.hasOwn(UNIT, t[i] ?? '')) return null;
+    return { n: n * scale, scale, end: i, start };
+  };
+
+  for (let i = 0; i < t.length;) {
+    const a = read(i);
+    if (!a) {
+      if (/[\p{L}]/u.test(t[i]) && !FILLER.has(t[i])) gapIsFiller = false;
+      i++;
+      continue;
+    }
+    i = a.end;
+    let last = a.scale;
+    for (let b; last > 1 && (b = read(i)) && b.scale > 1 && b.scale < last;) { a.n += b.n; last = b.scale; i = b.end; }
+    const unit = Object.hasOwn(UNIT, t[i] ?? '') ? UNIT[t[i++]] : undefined;
+    out.push({ n: Math.round(a.n * 100) / 100, unit, near: gapIsFiller });
+    gapIsFiller = true;
+  }
+  return out;
+}
+
+const FEE_WORD = /(?<![\p{L}\p{M}])(फीस?|चार्ज|प्रोसेसिंग|खर्चा?|fees?|charges?|processing)(?![\p{L}\p{M}])/u;
+
+const FITS = {
+  principal: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
+  emi: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
+  fee: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
+  rate: (s) => (s.unit === 'rate' || !s.unit) && [s.n],
+  months: (s) => s.unit !== 'rate' && [s.unit === 'year' ? s.n * 12 : s.n],
+};
+
+// Keep an AI-suggested number only if it was really spoken. Two values for one thing -> ask, never pick.
+export function interpret(transcript, ai) {
+  const text = plain(transcript);
+  const said = spokenNumbers(transcript);
+  const offer = { principal: null, rate: null, months: null, fee: null, emi: null };
+  const usedBy = new Map();
+  const ask = {};
+
+  for (const k of Object.keys(offer)) {
+    const v = ai[k];
+    if (typeof v !== 'number') continue;
+    if (k === 'fee' && !FEE_WORD.test(text)) continue; // the AI likes to file a second EMI under "fee"
+    let hits = said.filter((s) => (FITS[k](s) || []).includes(v));
+    if (k === 'months' && !hits.length) {
+      const y = said.find((s) => s.unit === 'year'), m = said.find((s) => s.unit === 'month' && s.n < 12);
+      if (y && m && y.n * 12 + m.n === v) hits = [y, m];
+    }
+    const free = hits.filter((s) => !usedBy.has(s));
+    const noCost = k === 'rate' && v === 0 && /no[ -]?cost|नो[ -]?कॉस्ट|zero|जीरो|बिना ब्याज/.test(text);
+    if (!free.length && !noCost) continue; // invented, or the same spoken number used twice
+    offer[k] = v;
+    free.forEach((s) => usedBy.set(s, k));
+  }
+
+  const value = (s) => (s.unit === 'year' ? s.n * 12 : s.n);
+  const rest = [];
+  said.forEach((s, i) => {
+    if (usedBy.has(s)) return;
+    const prev = s.near && usedBy.get(said[i - 1]), next = said[i + 1]?.near && usedBy.get(said[i + 1]);
+    const k = s.unit === 'rate' ? 'rate' : s.unit === 'year' ? 'months'
+      : [prev, next].find((f) => f && f !== 'rate' && f !== 'months');
+    if (k && offer[k] != null) (ask[k] ??= [offer[k]]).push(value(s));
+    else rest.push(s);
+  });
+  offer.type = /flat|फ्लैट|फलैट/.test(text) ? 'flat' : /reducing|diminishing|रिड्यूसिंग|रेड्यूसिंग|घटते/.test(text) ? 'reducing' : null;
+  const options = (k) => rest.filter((s) => FITS[k](s)).map(value).filter((v) => k !== 'months' || v <= 480);
+  for (const k of missing(offer)) ask[k] = k === 'type' ? ['flat', 'reducing'] : options(k);
+  // Blank the double-valued fields last, so "14%, no, 16%" does not also ask for the EMI.
+  for (const k in ask) if (offer[k] != null) { ask[k].sort((a, b) => a - b); offer[k] = null; }
+  return { offer, ask, alsoHeard: rest.filter((s) => !s.unit).map((s) => s.n) };
+}

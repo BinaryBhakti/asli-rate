@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answersFor, apr, calculate, interpret, spokenNumbers } from '../public/loan.js';
+import { answersFor, apr, calculate, cheaperAtHigherRate, interpret, spokenNumbers } from '../public/loan.js';
 
 const near = (a, b, d = 0.05) => assert.ok(Math.abs(a - b) < d, `${a} is not close to ${b}`);
 const none = { principal: null, rate: null, months: null, fee: null, emi: null };
@@ -78,4 +78,13 @@ test('reads a reply to one question', () => {
   assert.deepEqual(answersFor('principal', 'एक लाख रुपये'), [100000]);
   assert.deepEqual(answersFor('emi', '1800, नहीं 5800'), [5800, 1800]);
   assert.deepEqual(answersFor('rate', 'दो साल'), []);
+});
+
+test('a higher reducing rate can cost less than a lower flat one', () => {
+  const compare = (o) => cheaperAtHigherRate(o, calculate(o));
+  const c = compare({ principal: 1e5, rate: 12, type: 'flat', months: 24, fee: 2500 });
+  assert.equal(c.rate, 16); near(c.extra, 20011, 1); // EMI 4896.31 x 24 - 1,00,000 + 2,500
+  assert.equal(compare({ principal: 1e5, rate: 12, type: 'reducing', months: 24 }), null);
+  assert.equal(compare({ principal: 18000, rate: 0, emi: 3000, months: 6, fee: 1100 }), null);
+  assert.equal(compare({ principal: 1e5, rate: 12, type: 'reducing', months: 6, fee: 20000 }), null); // the fee is the problem, not the rate
 });

@@ -43,6 +43,16 @@ export function calculate(o) {
   return { emi, realRate: apr(p - fee, emi, n), extra: Math.max(0, emi * n - p) + fee, total: emi * n + fee };
 }
 
+// A reducing-rate loan that sounds dearer than the quoted rate but costs less. Same amount, months and fee.
+// Returns null when the quoted rate is too close to the real one for the point to hold.
+export function cheaperAtHigherRate(o, result) {
+  if (!(o.rate > 0)) return null;
+  const rate = Math.round(o.rate + (result.realRate - o.rate) / 3);
+  if (rate < o.rate + 1) return null;
+  const other = calculate({ ...o, rate, type: 'reducing', emi: null });
+  return other.extra < result.extra * 0.95 ? { rate, extra: other.extra } : null;
+}
+
 // ---- Reading numbers out of a transcript ----
 
 // Drop the nukta and level common spelling variants, so हज़ार/हजार, पाँच/पांच and पन्द्रह/पंद्रह compare equal.

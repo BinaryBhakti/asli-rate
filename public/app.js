@@ -1,4 +1,4 @@
-import { calculate } from './loan.js';
+import { calculate, cheaperAtHigherRate } from './loan.js';
 
 const app = document.getElementById('app'), back = document.getElementById('back'), live = document.getElementById('live');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -275,6 +275,19 @@ function stuck(r) {
   screen('q', title, draw, title, el('p', { className: 'lead' }, body), rows(), el('div', { className: 'foot' }, button('cta', result, 'फिर से देखिए')));
 }
 
+// "16% can be cheaper than 12%", worked out on this person's own loan.
+function comparison(r) {
+  const other = cheaperAtHigherRate(offer, r);
+  if (!other) return null;
+  const line = (cls, name, extra) => el('li', { className: cls },
+    el('span', {}, name), el('strong', {}, `${rupees(extra)} ज़्यादा`), el('i', { style: `width:${(extra / r.extra) * 100}%`, ariaHidden: 'true' }));
+  return el('section', { className: 'compare' },
+    el('h2', {}, `${other.rate}% वाला लोन, इस ${offer.rate}% वाले से सस्ता हो सकता है`),
+    el('ul', {}, line('yours', `यह लोन, ${offer.rate}%${offer.type ? ` ${offer.type}` : ''}`, r.extra), line('', `${other.rate}% reducing`, other.extra)),
+    el('p', {}, 'Reducing में ब्याज सिर्फ़ बची हुई रकम पर लगता है। इसलिए बोला गया % नहीं, असली रेट मिलाइए।'),
+    el('p', { className: 'heard' }, 'समझाने के लिए उदाहरण। रकम, समय और फीस दोनों में बराबर रखी है।'));
+}
+
 function result() {
   const r = calculate(offer);
   if (r.need || r.error) return stuck(r);
@@ -291,7 +304,8 @@ function result() {
       el('div', { className: 'key' }, el('span', {}, `लोन ${rupees(offer.principal)}`), el('span', {}, `ब्याज और फीस ${rupees(r.extra)}`)),
       el('p', { className: 'heard' }, `किस्त ${rupees(r.emi)}, ${offer.months} महीने तक।`),
       offer.fee == null && el('p', { className: 'note' }, 'फीस नहीं बताई गई। फीस निकली, तो असली रेट और बढ़ेगा।')),
-    el('section', {},
+    comparison(r),
+    el('section', { className: 'before' },
       el('h2', {}, 'साइन करने से पहले ये पूछिए'),
       el('ul', { className: 'asks' }, ['“KFS दिखाइए। उसमें APR कितना लिखा है?”', '“फीस और बीमा काटकर हाथ में कितना मिलेगा?”', '“लोन जल्दी चुकाऊँ, तो कितना चार्ज लगेगा?”'].map((t) => el('li', {}, t))),
       button('cta', home, 'दूसरा लोन देखिए'),

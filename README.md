@@ -17,6 +17,7 @@ Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
 - Asks which one you meant when it hears two values ("EMI 1800... 5800").
 - Refuses numbers that cannot be right, such as instalments that never repay the loan, or an EMI too small for the quoted rate.
 - Shows when a loan with a higher quoted rate would cost less, worked out on your own numbers (for example 16% reducing against 12% flat).
+- Switch the screen between Hindi, Hinglish and English at any point. You can speak in any of them, whatever the screen shows.
 - Three questions to ask the agent before signing.
 
 ## Sarvam products used

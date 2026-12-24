@@ -1,32 +1,20 @@
 import { calculate, cheaperAtHigherRate } from './loan.js';
+import { LANGUAGES, TEXT } from './strings.js';
 
-const app = document.getElementById('app'), back = document.getElementById('back'), live = document.getElementById('live');
+const app = document.getElementById('app'), back = document.getElementById('back'), live = document.getElementById('live'), langs = document.getElementById('langs');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let lang = 'hi', T = TEXT.hi;
+try { const saved = localStorage.getItem('lang'); if (Object.hasOwn(TEXT, saved)) { lang = saved; T = TEXT[lang]; } } catch { /* storage blocked: stay in Hindi */ }
 
 const rupees = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
 const inWords = (n) => {
-  for (const [size, name] of [[1e7, 'करोड़'], [1e5, 'लाख'], [1e3, 'हज़ार']]) if (n >= size) return `${+(n / size).toFixed(5)} ${name} रुपये`;
-  return n ? `${n} रुपये` : '';
+  const i = [1e7, 1e5, 1e3].findIndex((size) => n >= size);
+  return i >= 0 ? T.rupees(`${+(n / [1e7, 1e5, 1e3][i]).toFixed(5)} ${T.units[i]}`) : n ? T.rupees(n) : '';
 };
-const duration = (n) => (n % 12 ? `${n} महीने` : `${n / 12} साल`);
+const duration = (n) => (n % 12 ? T.months(n) : T.years(n / 12));
 
-const FIELD = {
-  principal: { label: 'लोन की रकम', q: 'लोन कितने का है?', sub: 'या जो सामान ले रहे हैं, उसकी कीमत।', money: true, askAgent: 'मुझे हाथ में कुल कितना पैसा मिलेगा?' },
-  months: { label: 'कितने समय में', q: 'कितने महीने किस्त देनी है?', unit: 'महीने', picks: [6, 12, 24, 36], askAgent: 'कुल कितनी किस्तें देनी हैं?' },
-  emi: { label: 'हर महीने की किस्त', q: 'हर महीने कितनी किस्त देनी है?', sub: 'नहीं पता तो भी चलेगा, हम ब्याज से निकाल लेंगे।', money: true },
-  rate: { label: 'बताया गया ब्याज', q: 'एजेंट ने कितना ब्याज बताया?', unit: '%', sub: 'साल का ब्याज।', askAgent: 'हर महीने की किस्त कितनी होगी?' },
-  type: { label: 'ब्याज का तरीका', q: 'ब्याज किस पर लगेगा?', askAgent: 'ब्याज flat है या reducing?' },
-  fee: { label: 'फीस और चार्ज', q: 'कोई फीस या चार्ज भी है?', sub: 'प्रोसेसिंग फीस, फाइल चार्ज, बीमा: सब जोड़कर।', money: true },
-};
-const TYPES = { flat: 'पूरी रकम पर (flat)', reducing: 'बची हुई रकम पर (reducing)' };
-const FAIL = {
-  unclear: 'ठीक से सुनाई नहीं दिया। फ़ोन पास रखकर फिर बोलिए।',
-  busy: 'अभी बहुत लोग पूछ रहे हैं। एक मिनट बाद फिर बोलिए।',
-  'too-long': 'बात लंबी हो गई। थोड़ा छोटा बोलिए।',
-  mic: 'माइक बंद है। ब्राउज़र में माइक की इजाज़त दीजिए, या लिखकर बताइए।',
-  net: 'इंटरनेट नहीं चल रहा। फिर कोशिश कीजिए।',
-};
-const failText = (code) => FAIL[code] ?? 'अभी कुछ गड़बड़ है। थोड़ी देर बाद फिर कोशिश कीजिए।';
+const FIELD = { principal: { money: true }, months: { picks: [6, 12, 24, 36] }, emi: { money: true }, rate: { percent: true }, type: {}, fee: { money: true } };
 
 const ICON = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
@@ -53,6 +41,25 @@ function icon(name) {
 }
 const button = (className, onclick, ...kids) => el('button', { type: 'button', className, onclick }, ...kids);
 
+// ---- language ----
+function labels() {
+  document.documentElement.lang = LANGUAGES[lang][1];
+  document.title = document.querySelector('.mark').textContent = T.name;
+  back.setAttribute('aria-label', T.back);
+  langs.setAttribute('aria-label', T.language);
+  for (const b of langs.children) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+}
+for (const [code, [name, tag]] of Object.entries(LANGUAGES)) {
+  const b = button('', () => {
+    lang = code; T = TEXT[code];
+    try { localStorage.setItem('lang', code); } catch { /* not remembered, still works */ }
+    trail.at(-1)();
+    b.focus({ preventScroll: true });
+  }, name);
+  b.dataset.lang = code; b.lang = tag;
+  langs.append(b);
+}
+
 function screen(name, title, draw, ...kids) {
   cancelRecording();
   if (trail.at(-1) !== draw) trail.push(draw);
@@ -62,6 +69,7 @@ function screen(name, title, draw, ...kids) {
   app.replaceChildren(...kids.filter(Boolean));
   back.hidden = trail.length < 2;
   live.textContent = '';
+  labels();
   scrollTo(0, 0);
   if (trail.length > 1) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
 }
@@ -99,7 +107,7 @@ function cancelRecording() {
 async function record({ onStart, onLevel, onSend, onFail, onDone, field }) {
   if (recorder?.state === 'recording') return recorder.stop();
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return onFail(FAIL.mic); }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return onFail(T.fail.mic); }
   const mine = new MediaRecorder(stream), chunks = [];
   recorder = mine;
   const ctx = new AudioContext(), meter = ctx.createAnalyser(), wave = new Float32Array(meter.fftSize);
@@ -129,7 +137,7 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, field }) {
     } catch { code = 'net'; }
     if (recorder !== mine) return; // the person moved on
     recorder = null;
-    if (code) onFail(failText(code)); else onDone(data);
+    if (code) onFail(T.fail[code] ?? T.fail.other); else onDone(data);
   };
   mine.start();
   onStart();
@@ -138,31 +146,28 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, field }) {
 // ---- screens ----
 function home() {
   reset();
-  const title = el('h1', {}, 'एजेंट ने जो बोला, वो असली रेट है?');
-  const lead = el('p', { className: 'lead' }, 'लोन या EMI के बारे में अपनी बोली में बताइए। जो छूट जाएगा, हम पूछ लेंगे।');
+  const title = el('h1', {}, T.homeTitle), lead = el('p', { className: 'lead' }, T.homeLead);
   const canvas = el('canvas', {}), middle = el('span', {}, icon('mic'));
-  const note = el('p', { className: 'micnote' }, 'दबाकर बताइए');
-  const eg = el('p', { className: 'eg' }, 'जैसे: “फ़ोन 18\u00a0हज़ार का है, 3\u00a0हज़ार\u00a0महीना, 6\u00a0महीने\u00a0तक।”');
+  const note = el('p', { className: 'micnote' }, T.tap), eg = el('p', { className: 'eg' }, T.example);
   const mic = button('mic idle', () => record({
     onStart() {
-      mic.className = 'mic'; middle.replaceChildren(icon('done')); mic.setAttribute('aria-label', 'हो गया');
-      title.textContent = 'सुन रहे हैं…'; lead.textContent = 'जितना याद है, उतना बताइए:';
+      mic.className = 'mic'; middle.replaceChildren(icon('done')); mic.setAttribute('aria-label', T.done);
+      title.textContent = live.textContent = T.listening; lead.textContent = T.sayWhat; note.textContent = T.finish;
       say.hidden = false; links.style = eg.style = 'visibility:hidden'; // keep the mic where the finger is
-      note.textContent = 'बोल लिया? दबाइए'; live.textContent = 'सुन रहे हैं';
     },
     onLevel: (v) => rosette(canvas, '#1d1038', v),
     onSend() {
       mic.className = 'mic busy'; mic.disabled = true; rosette(canvas, '#1d1038');
-      title.textContent = 'समझ रहे हैं…'; lead.textContent = ''; say.hidden = true; note.textContent = ''; live.textContent = 'समझ रहे हैं';
+      title.textContent = live.textContent = T.thinking; lead.textContent = note.textContent = ''; say.hidden = true;
     },
-    onFail(text) { home(); document.querySelector('.lead').textContent = text; live.textContent = text; },
+    onFail(text) { home(); document.querySelector('.lead').textContent = live.textContent = text; },
     onDone(d) { offer = d.offer; options = d.ask; heard = d.transcript; alsoHeard = d.alsoHeard; next(); },
   }), canvas, middle);
-  mic.setAttribute('aria-label', 'दबाकर लोन के बारे में बताइए');
-  const say = el('ul', { className: 'say', hidden: true }, ['लोन कितने का', 'किस्त या ब्याज', 'कितने महीने', 'फीस या चार्ज'].map((t) => el('li', {}, t)));
+  mic.setAttribute('aria-label', T.micLabel);
+  const say = el('ul', { className: 'say', hidden: true }, T.say.map((t) => el('li', {}, t)));
   const links = el('div', { className: 'links' },
-    button('link', () => next(), 'लिखकर बताइए'),
-    button('link', () => { example = true; heard = ''; Object.assign(offer, { principal: 1e5, months: 24, rate: 12, type: 'flat', fee: 2500 }); review(); }, 'एक उदाहरण देखिए'));
+    button('link', () => next(), T.type),
+    button('link', () => { example = true; heard = ''; Object.assign(offer, { principal: 1e5, months: 24, rate: 12, type: 'flat', fee: 2500 }); review(); }, T.showExample));
   screen('home', title, home, el('div', { className: 'intro' }, title, lead, say), el('div', { className: 'stage' }, mic, note, eg), links);
   rosette(canvas, '#b46a00');
 }
@@ -185,15 +190,14 @@ function next() {
 
 function ask(field) {
   const f = FIELD[field], draw = () => ask(field);
-  const title = el('h1', {}, f.q);
+  const title = el('h1', {}, T.q[field]);
   const save = (v) => { offer[field] = v; skipped.delete(field); if (v == null) skipped.add(field); delete options[field]; example = false; next(); };
   if (field === 'type') {
     return screen('q', title, draw, title, el('div', { className: 'big' },
-      button('pick', () => save('flat'), 'पूरी रकम पर', el('small', {}, 'आख़िर तक पूरे लोन पर ब्याज। एजेंट इसे “flat” कहते हैं।')),
-      button('pick', () => save('reducing'), 'बची हुई रकम पर', el('small', {}, 'जितना चुकाया, उतना ब्याज कम। इसे “reducing” कहते हैं।')),
-      button('pick', () => save(null), 'नहीं पता')));
+      ['flat', 'reducing'].map((k) => button('pick', () => save(k), T[k][0], el('small', {}, T[k][1]))),
+      button('pick', () => save(null), T.unknown)));
   }
-  const input = el('input', { inputMode: f.unit === '%' ? 'decimal' : 'numeric', autocomplete: 'off', placeholder: '0', ariaLabel: f.q });
+  const input = el('input', { inputMode: f.percent ? 'decimal' : 'numeric', autocomplete: 'off', placeholder: '0', ariaLabel: T.q[field] });
   const words = el('p', { className: 'words' });
   const read = () => { const s = input.value.replace(/[^\d.]/g, ''); return s === '' ? null : Number(s); };
   const show = () => {
@@ -205,74 +209,73 @@ function ask(field) {
   input.oninput = show;
   if (offer[field] != null) put(offer[field]);
 
-  const doubled = options[field]?.length > 1;
   const picks = el('div', { className: 'picks' });
-  const offerPicks = (list) => picks.replaceChildren(...list.map((v) => button('pick', () => put(v), f.money ? rupees(v) : f.unit === '%' ? `${v}%` : duration(v))));
+  const offerPicks = (list) => picks.replaceChildren(...list.map((v) => button('pick', () => put(v), f.money ? rupees(v) : f.percent ? `${v}%` : duration(v))));
   offerPicks(options[field]?.length ? options[field] : f.picks ?? []);
-  if (field === 'fee') picks.append(button('pick', () => save(0), 'कोई फीस नहीं'));
+  if (field === 'fee') picks.append(button('pick', () => save(0), T.noFee));
 
-  const label = el('span', {}, 'बोलकर बताइए');
+  const label = el('span', {}, T.speak);
+  const idle = () => { talk.classList.remove('live'); talk.disabled = false; label.textContent = T.speakAgain; };
   const talk = button('talk', () => record({
     field,
-    onStart() { talk.classList.add('live'); label.textContent = 'सुन रहे हैं, बोलकर दबाइए'; live.textContent = 'सुन रहे हैं'; },
-    onSend() { talk.classList.remove('live'); talk.disabled = true; label.textContent = 'समझ रहे हैं…'; },
-    onFail(text) { talk.classList.remove('live'); talk.disabled = false; label.textContent = 'फिर से बोलिए'; words.textContent = live.textContent = text; },
-    onDone(d) { talk.disabled = false; label.textContent = 'फिर से बोलिए'; if (d.options.length > 1) offerPicks(d.options); put(d.options[0]); live.textContent = input.value; },
+    onStart() { talk.classList.add('live'); label.textContent = T.speakLive; live.textContent = T.listening; },
+    onSend() { talk.classList.remove('live'); talk.disabled = true; label.textContent = T.thinking; },
+    onFail(text) { idle(); words.textContent = live.textContent = text; },
+    onDone(d) { idle(); if (d.options.length > 1) offerPicks(d.options); put(d.options[0]); live.textContent = input.value; },
   }), icon('mic'), label);
 
-  const go = el('form', { className: 'foot', noValidate: true, onsubmit(e) {
+  const go = el('form', { id: 'answer', className: 'foot', noValidate: true, onsubmit(e) {
     e.preventDefault();
     const v = read(), low = field === 'fee' || field === 'rate' ? 0 : 1;
     if (v == null || !(v >= low) || (field === 'months' && (v > 480 || v % 1)) || (field === 'rate' && v > 200) || v > 1e9) {
-      words.textContent = live.textContent = v == null ? 'नंबर लिखिए या बोलिए।' : 'यह नंबर सही नहीं लगता।';
+      words.textContent = live.textContent = v == null ? T.enterNumber : T.oddNumber;
       return input.focus();
     }
     save(v);
-  } }, el('button', { className: 'cta' }, 'आगे'), el('div', { className: 'links' }, button('link', () => save(null), field === 'fee' ? 'फीस नहीं बताई' : 'नहीं पता')));
-  input.setAttribute('form', 'answer'); go.id = 'answer';
-  const sub = doubled ? 'हमने दो अलग नंबर सुने। सही वाला चुनिए।' : f.sub;
+  } }, el('button', { className: 'cta' }, T.next), el('div', { className: 'links' }, button('link', () => save(null), field === 'fee' ? T.feeUnknown : T.unknown)));
+  input.setAttribute('form', 'answer');
+  const sub = options[field]?.length > 1 ? T.two : T.sub[field];
   screen('q', title, draw, title, sub && el('p', { className: 'lead' }, sub),
-    el('div', { className: 'entry' }, f.money && el('b', {}, '₹'), input, f.unit && el('b', {}, f.unit)), words, picks, talk, go);
+    el('div', { className: 'entry' }, f.money && el('b', {}, '₹'), input, f.percent && el('b', {}, '%'), field === 'months' && el('b', {}, T.monthsUnit)), words, picks, talk, go);
 }
 
-const shown = (k) => (offer[k] == null ? null : k === 'type' ? TYPES[offer.type] : k === 'rate' ? `${offer.rate}%` : k === 'months' ? (offer.months >= 12 && offer.months % 12 === 0 ? `${duration(offer.months)} (${offer.months} महीने)` : `${offer.months} महीने`) : rupees(offer[k]));
+function shown(k) {
+  const v = offer[k];
+  if (v == null) return null;
+  if (k === 'type') return `${T[v][0]} (${v})`;
+  if (k === 'rate') return `${v}%`;
+  if (k === 'months') return v >= 12 && v % 12 === 0 ? `${duration(v)} (${T.months(v)})` : T.months(v);
+  return rupees(v);
+}
 
 function rows() {
-  const keys = ['principal', 'months', 'emi', 'rate', 'type', 'fee'].filter((k) => k !== 'type' || (offer.emi == null && offer.rate));
+  const keys = Object.keys(FIELD).filter((k) => k !== 'type' || (offer.emi == null && offer.rate));
   return el('ul', { className: 'rows' }, keys.map((k) => {
-    const v = shown(k), b = button('', () => ask(k), el('span', {}, FIELD[k].label), el('strong', { className: v ? '' : 'none' }, v ?? (k === 'emi' && offer.rate != null ? 'हम निकालेंगे' : 'नहीं बताया')));
-    b.setAttribute('aria-label', `${FIELD[k].label}: ${v ?? 'नहीं बताया'}। बदलने के लिए दबाइए`);
+    const v = shown(k), b = button('', () => ask(k), el('span', {}, T.label[k]), el('strong', { className: v ? '' : 'none' }, v ?? (k === 'emi' && offer.rate != null ? T.weWork : T.notTold)));
+    b.setAttribute('aria-label', `${T.label[k]}: ${v ?? T.notTold}. ${T.change}`);
     return el('li', {}, b);
   }));
 }
 
 function review() {
-  const title = el('h1', {}, example ? 'मान लीजिए एजेंट ने यह कहा' : 'एजेंट ने यही कहा था?');
+  const title = el('h1', {}, example ? T.exampleTitle : T.reviewTitle);
   const left = alsoHeard.filter((n) => !Object.values(offer).includes(n));
   screen('q', title, review, title,
-    el('p', { className: 'lead' }, example ? 'यह सिर्फ़ एक उदाहरण है।' : 'कुछ गलत हो तो उसे दबाकर बदलिए।'), rows(),
-    left.length > 0 && el('p', { className: 'heard' }, `यह भी सुना, पर हिसाब में नहीं जोड़ा: ${left.map(rupees).join(', ')}`),
-    heard && el('p', { className: 'heard' }, `आपने कहा: “${heard}”`),
-    el('div', { className: 'foot' }, button('cta', result, 'असली रेट देखिए')));
+    el('p', { className: 'lead' }, example ? T.exampleLead : T.reviewLead), rows(),
+    left.length > 0 && el('p', { className: 'heard' }, T.alsoHeard(left.map(rupees).join(', '))),
+    heard && el('p', { className: 'heard' }, T.youSaid(heard)),
+    el('div', { className: 'foot' }, button('cta', result, T.see)));
 }
 
 // Not enough, or the numbers fight each other: say exactly what is wrong.
 function stuck(r) {
-  const draw = () => stuck(r);
-  let head, body;
-  if (r.need) {
-    head = 'एजेंट से एक बात पूछनी होगी';
-    // Without an EMI, asking for the EMI settles both the rate and the flat/reducing question.
-    body = `“${FIELD[r.need[0] === 'emi' ? 'rate' : r.need[0]].askAgent}” इसका जवाब मिले, तो यहाँ भर दीजिए।`;
-  } else if (r.error === 'mismatch') {
-    head = 'ये नंबर मेल नहीं खाते';
-    body = `${offer.rate}% ब्याज पर ${rupees(offer.principal)} की ${offer.months} किस्तें कम से कम ${rupees(r.expectedEmi)} की होंगी, पर बताई गई ${rupees(offer.emi)}। कोई नंबर गलत है, या कोई बात छूट गई है। एजेंट से फिर पूछिए।`;
-  } else if (r.error === 'too-little') {
-    head = 'इतने में लोन पूरा नहीं होगा';
-    body = `${rupees(offer.emi)} की ${offer.months} किस्तें मिलाकर ${rupees(offer.emi * offer.months)} होती हैं, लोन ${rupees(offer.principal)} का है। किस्त या महीने फिर देखिए।`;
-  } else { head = 'कोई नंबर गलत है'; body = r.error === 'fee' ? 'फीस लोन की रकम से कम होनी चाहिए।' : 'नीचे के नंबर एक बार फिर देखिए।'; }
+  const draw = () => stuck(r), { principal, months, emi, rate } = offer;
+  const [head, body] = r.need ? [T.needTitle, T.needBody(T.askAgent[r.need[0]])]
+    : r.error === 'mismatch' ? [T.clashTitle, T.clashBody(rate, rupees(principal), months, rupees(r.expectedEmi), rupees(emi))]
+    : r.error === 'too-little' ? [T.shortTitle, T.shortBody(rupees(emi), months, rupees(emi * months), rupees(principal))]
+    : [T.wrongTitle, r.error === 'fee' ? T.wrongFee : T.wrongBody];
   const title = el('h1', {}, head);
-  screen('q', title, draw, title, el('p', { className: 'lead' }, body), rows(), el('div', { className: 'foot' }, button('cta', result, 'फिर से देखिए')));
+  screen('q', title, draw, title, el('p', { className: 'lead' }, body), rows(), el('div', { className: 'foot' }, button('cta', result, T.again)));
 }
 
 // "16% can be cheaper than 12%", worked out on this person's own loan.
@@ -280,12 +283,11 @@ function comparison(r) {
   const other = cheaperAtHigherRate(offer, r);
   if (!other) return null;
   const line = (cls, name, extra) => el('li', { className: cls },
-    el('span', {}, name), el('strong', {}, `${rupees(extra)} ज़्यादा`), el('i', { style: `width:${(extra / r.extra) * 100}%`, ariaHidden: 'true' }));
+    el('span', {}, name), el('strong', {}, T.more(rupees(extra))), el('i', { style: `width:${(extra / r.extra) * 100}%`, ariaHidden: 'true' }));
   return el('section', { className: 'compare' },
-    el('h2', {}, `${other.rate}% वाला लोन, इस ${offer.rate}% वाले से सस्ता हो सकता है`),
-    el('ul', {}, line('yours', `यह लोन, ${offer.rate}%${offer.type ? ` ${offer.type}` : ''}`, r.extra), line('', `${other.rate}% reducing`, other.extra)),
-    el('p', {}, 'Reducing में ब्याज सिर्फ़ बची हुई रकम पर लगता है। इसलिए बोला गया % नहीं, असली रेट मिलाइए।'),
-    el('p', { className: 'heard' }, 'समझाने के लिए उदाहरण। रकम, समय और फीस दोनों में बराबर रखी है।'));
+    el('h2', {}, T.cheaper(other.rate, offer.rate)),
+    el('ul', {}, line('yours', `${T.thisLoan}, ${offer.rate}%${offer.type ? ` ${offer.type}` : ''}`, r.extra), line('', `${other.rate}% reducing`, other.extra)),
+    el('p', {}, T.why), el('p', { className: 'heard' }, T.fair));
 }
 
 function result() {
@@ -293,24 +295,23 @@ function result() {
   if (r.need || r.error) return stuck(r);
   const real = r.realRate.toFixed(1), told = offer.rate, worse = told == null || r.realRate - told >= 0.1;
   const canvas = el('canvas', { ariaHidden: 'true' }), number = el('span', { className: 'rate' }, `${real}%`);
-  const title = el('h1', { className: 'sr' }, `असली सालाना रेट ${real}%`);
-  const back = Math.max(0, Math.min(1, offer.principal / (offer.principal + r.extra)));
+  const title = el('h1', { className: 'sr' }, `${T.realRate} ${real}%`);
+  const share = offer.principal / (offer.principal + r.extra);
   screen('result', title, result,
     el('section', { className: 'reveal' }, canvas, title,
-      told != null && el('p', { className: 'told' }, 'एजेंट ने बोला ', worse ? el('s', {}, `${told}%`) : `${told}%`),
-      el('p', { className: 'real' }, worse ? 'असली सालाना रेट' : 'रेट सही बताया गया है', number),
-      el('p', { className: 'extra' }, r.extra < 1 ? 'इन नंबरों में कोई अलग खर्च नहीं है।' : `लोन के ऊपर ${rupees(r.extra)} देने होंगे।`),
-      el('div', { className: 'bar', ariaHidden: 'true' }, el('i', { style: `flex:${back}` }), r.extra >= 1 && el('i', { style: `flex:${1 - back}` })),
-      el('div', { className: 'key' }, el('span', {}, `लोन ${rupees(offer.principal)}`), el('span', {}, `ब्याज और फीस ${rupees(r.extra)}`)),
-      el('p', { className: 'heard' }, `किस्त ${rupees(r.emi)}, ${offer.months} महीने तक।`),
-      offer.fee == null && el('p', { className: 'note' }, 'फीस नहीं बताई गई। फीस निकली, तो असली रेट और बढ़ेगा।')),
+      told != null && el('p', { className: 'told' }, `${T.told} `, worse ? el('s', {}, `${told}%`) : `${told}%`),
+      el('p', { className: 'real' }, worse ? T.realRate : T.rateHonest, number),
+      el('p', { className: 'extra' }, r.extra < 1 ? T.noExtra : T.extra(rupees(r.extra))),
+      el('div', { className: 'bar', ariaHidden: 'true' }, el('i', { style: `flex:${share}` }), r.extra >= 1 && el('i', { style: `flex:${1 - share}` })),
+      el('div', { className: 'key' }, el('span', {}, `${T.loan} ${rupees(offer.principal)}`), el('span', {}, `${T.cost} ${rupees(r.extra)}`)),
+      el('p', { className: 'heard' }, T.instalment(rupees(r.emi), offer.months)),
+      offer.fee == null && el('p', { className: 'note' }, T.feeWarn)),
     comparison(r),
     el('section', { className: 'before' },
-      el('h2', {}, 'साइन करने से पहले ये पूछिए'),
-      el('ul', { className: 'asks' }, ['“KFS दिखाइए। उसमें APR कितना लिखा है?”', '“फीस और बीमा काटकर हाथ में कितना मिलेगा?”', '“लोन जल्दी चुकाऊँ, तो कितना चार्ज लगेगा?”'].map((t) => el('li', {}, t))),
-      button('cta', home, 'दूसरा लोन देखिए'),
-      el('div', { className: 'links' }, button('link', review, 'नंबर बदलिए')),
-      el('p', { className: 'fine' }, `${example ? 'यह उदाहरण है। ' : ''}यह सिर्फ़ हिसाब है, लोन लेने या न लेने की सलाह नहीं।`)));
+      el('h2', {}, T.before), el('ul', { className: 'asks' }, T.asks.map((t) => el('li', {}, `“${t}”`))),
+      button('cta', home, T.another),
+      el('div', { className: 'links' }, button('link', review, T.edit)),
+      el('p', { className: 'fine' }, `${example ? `${T.isExample} ` : ''}${T.noAdvice}`)));
   rosette(canvas, '#ffb81c');
   if (still || !worse) return;
   const from = told ?? 0, t0 = performance.now();

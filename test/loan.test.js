@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { apr, calculate, interpret, spokenNumbers } from '../public/loan.js';
+
+const near = (a, b, d = 0.05) => assert.ok(Math.abs(a - b) < d, `${a} is not close to ${b}`);
+const none = { principal: null, rate: null, months: null, fee: null, emi: null };
+
+test("matches RBI's published example (KFS circular RBI/2024-25/18, Annex B): 17.07%", () => {
+  assert.equal(apr(19600, 969.73, 24).toFixed(2), '17.07');
+  assert.equal(calculate({ principal: 20000, rate: 15, type: 'reducing', months: 24, fee: 400 }).realRate.toFixed(2), '17.07');
+});
+
+test('known loans', () => {
+  near(calculate({ principal: 1e5, rate: 12, type: 'reducing', months: 12 }).realRate, 12, 1e-6);
+  const flat = calculate({ principal: 1e5, rate: 12, type: 'flat', months: 24, fee: 2500 });
+  near(flat.realRate, 24.2); near(flat.extra, 26500, 1);
+  const phone = calculate({ principal: 18000, rate: 0, months: 6, fee: 1100, emi: 3000 });
+  near(phone.realRate, 22); assert.equal(phone.extra, 1100);
+  near(calculate({ principal: 1200, rate: 0, months: 12 }).realRate, 0, 1e-6);
+});
+
+test('refuses missing or impossible numbers', () => {
+  assert.deepEqual(calculate({ principal: 150000, rate: 10.5, type: 'flat' }), { need: ['months'] });
+  assert.deepEqual(calculate({ principal: 1e5, rate: 12, months: 12 }), { need: ['type'] });
+  assert.equal(calculate({ principal: 125000, emi: 1800, months: 24 }).error, 'too-little');
+  assert.equal(calculate({ principal: 1000, emi: 100, months: 12, fee: 1000 }).error, 'fee');
+  for (const bad of [NaN, -5, 0, Infinity]) assert.equal(calculate({ principal: bad, emi: 100, months: 12 }).error, 'range');
+});
+
+test('reads spoken numbers', () => {
+  const n = (s) => spokenNumbers(s).map((x) => x.n);
+  assert.deepEqual(n('1,00,000 का लोन है, 12% फ्लैट 2 साल के लिए, 2,500 फी'), [100000, 12, 2, 2500]);
+  assert.deepEqual(n('सवा लाख, साढ़े 10%, डेढ़ लाख, ढाई हज़ार, साढ़े तीन हज़ार, पौने 2 लाख'), [125000, 10.5, 150000, 2500, 3500, 175000]);
+  assert.deepEqual(n('1 लाख 25 हज़ार, डेढ़ साल'), [125000, 1.5]);
+  assert.deepEqual(n('एक लाख, पंद्रह लाख, पन्द्रह लाख, पाँच हज़ार, पांच हज़ार, अठ्ठावन सौ, निन्यानवे परसेंट, दो साल'), [1e5, 15e5, 15e5, 5000, 5000, 5800, 99, 2]);
+  assert.deepEqual(n('pandrah लाख'), []); // unknown word: ask, do not guess 1 lakh
+  assert.deepEqual(n('मुझे दो, 1800,5800'), [1800, 5800]);
+});
+
+test('drops numbers nobody said', () => {
+  const r = interpret('बस 12% है, बहुत सस्ता लोन है', { ...none, principal: 100000, rate: 12 });
+  assert.equal(r.offer.principal, null);
+  assert.deepEqual(Object.keys(r.ask), ['principal', 'months', 'type']);
+});
+
+test('asks when the speaker says two values', () => {
+  const said = 'सवा लाख का लोन, महीने की ईएमआई 1800, 5800, 2 साल तक।';
+  for (const emi of [1800, 5800]) {
+    const r = interpret(said, { ...none, principal: 125000, months: 24, emi });
+    assert.equal(r.offer.emi, null);
+    assert.deepEqual(r.ask.emi, [1800, 5800]);
+  }
+  // The AI once answered 3000, and once nothing at all.
+  for (const emi of [3000, null]) assert.deepEqual(interpret(said, { ...none, principal: 125000, months: 24, emi }).ask.emi, [1800, 5800]);
+  assert.deepEqual(interpret(said, { ...none, principal: 125000, months: 24, emi: 1800, fee: 5800 }).ask, { emi: [1800, 5800] });
+  assert.deepEqual(interpret('1 लाख, 12% नहीं 14% फ्लैट, 2 साल', { ...none, principal: 1e5, rate: 14, months: 24 }).ask, { rate: [12, 14] });
+  assert.deepEqual(interpret('90,000 की बाइक, 12% flat', { ...none, rate: 12 }).ask, { principal: [90000], months: [] });
+});
+
+test('a clear offer needs no questions', () => {
+  const r = interpret('फ़ोन 18,000 का है, नो कॉस्ट ईएमआई है, 3,000 महीना 6 महीने के लिए एंड प्रोसेसिंग फ़ी 1,100।',
+    { principal: 18000, rate: 0, months: 6, fee: 1100, emi: 3000 });
+  assert.deepEqual(r.ask, {}); assert.deepEqual(r.alsoHeard, []);
+  assert.equal(interpret('1 लाख, 1 साल 6 महीने, 12% flat', { ...none, principal: 1e5, rate: 12, months: 18 }).offer.months, 18);
+  assert.equal(interpret('1 लाख, 1 साल 6 महीने, 12% flat', { ...none, principal: 1e5, rate: 12, months: 18 }).ask.months, undefined);
+});

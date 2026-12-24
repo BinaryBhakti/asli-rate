@@ -1,0 +1,58 @@
+# Asli Rate
+
+**The agent said 12%. The real rate is 24.2%.**
+
+Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EMI. Both hide what the loan really costs. With Asli Rate you say the offer aloud in Hindi, Hinglish or English, check the numbers it heard, and see the real yearly rate and the extra rupees you will pay.
+
+Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
+
+> Status: Day 1 (25 Dec 2026). Runs locally. No live link yet.
+
+## What works today
+
+- Speak an offer (up to 28 seconds) and see the numbers filled in for you to confirm or change.
+- Real yearly rate, monthly instalment and extra cost, including the fees you enter.
+- Asks when something is missing ("how many months?") instead of guessing.
+- Asks which one you meant when it hears two values ("EMI 1800... 5800").
+- Refuses numbers that cannot be right, such as instalments that never repay the loan.
+
+## Sarvam products used
+
+| Product | Where | What it does |
+|---|---|---|
+| Saaras v4 (speech to text) | `listen()` in `api/check.js` | Turns the spoken offer into text |
+| Sarvam 105B | `extract()` in `api/check.js` | Decides which spoken number is the price, rate, months, fee or EMI |
+
+Spoken answers with Bulbul and reading a paper offer with Document AI are planned, not built.
+
+## How it works
+
+```
+phone mic -> POST /api/check -> Saaras v4 -> Sarvam 105B -> interpret() -> you confirm -> calculate() in the browser
+```
+
+**The AI never does the maths.** `interpret()` reads the numbers out of the transcript itself and drops any AI answer that was not actually spoken. `calculate()` then works out the monthly rate at which your instalments equal the money you really received, times 12. This is the method behind the APR in RBI's Key Facts Statement, and a test checks it against RBI's published example (₹20,000 loan, 17.07%).
+
+More detail: open [`docs/architecture.html`](docs/architecture.html) in a browser.
+
+## Run it
+
+Needs Node 22 or newer. There are no packages to install.
+
+```bash
+cp .env.example .env.local   # then add your Sarvam API key
+npm test
+npm run dev                  # http://localhost:3000
+```
+
+## Privacy
+
+No login, no database, no analytics. A recording goes to our server and on to Sarvam's API. The app does not save or log it. The API key stays on the server.
+
+## Limitations
+
+- Tested with one person's voice and with computer-generated voices. Other people, accents and noisy rooms are not tested yet.
+- Speech to text can join two numbers said close together ("4,200, 24 months" became "4,224"), so check the numbers before you trust the result.
+- Assumes equal monthly instalments, the first one a month after you get the money, with all fees paid upfront.
+- Insurance and other charges are only counted if you add them to the fees box.
+- It shows what a loan costs. It does not tell you whether to take it.

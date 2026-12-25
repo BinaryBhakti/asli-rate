@@ -1,4 +1,6 @@
+import { MOVES, TURNS, offerAfter } from './bargain.js';
 import { calculate, cheaperAtHigherRate } from './loan.js';
+import { LINK, rightsFor } from './rights.js';
 import { LANGUAGES, TEXT, loadText } from './strings.js';
 
 const $ = (id) => document.getElementById(id);
@@ -83,7 +85,7 @@ langs.onclick = (e) => { if (e.target === langs) langs.close(); };
 function screen(name, title, draw, ...kids) {
   cancelRecording(); stopVoice?.(); reading?.abort();
   if (trail.at(-1) !== draw) trail.push(draw);
-  const dark = name === 'result';
+  const dark = name.startsWith('result');
   document.body.className = dark ? 'dark' : '';
   document.querySelector('meta[name=theme-color]').content = dark ? '#1d1038' : '#ffb81c';
   app.className = name;
@@ -125,7 +127,7 @@ function cancelRecording() {
   if (recorder?.state === 'recording') { recorder.onstop = null; recorder.stop(); }
   stopMeter?.(); recorder = null;
 }
-async function record({ onStart, onLevel, onSend, onFail, onDone, field }) {
+async function record({ onStart, onLevel, onSend, onFail, onDone, to = 'check', extra = {} }) {
   if (recorder?.state === 'recording') return recorder.stop();
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return onFail(T.fail.mic); }
@@ -150,10 +152,10 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, field }) {
     const body = new FormData();
     body.set('audio', new Blob(chunks, { type: mine.mimeType }));
     body.set('lang', lang);
-    if (field) body.set('field', field);
+    for (const [k, v] of Object.entries(extra)) body.set(k, v);
     let data, code;
     try {
-      const res = await fetch('/api/check', { method: 'POST', body });
+      const res = await fetch(`/api/${to}`, { method: 'POST', body });
       data = await res.json().catch(() => ({})); // the host's own errors are not JSON
       if (!res.ok) code = data.error ?? (res.status === 429 ? 'busy' : 'other');
     } catch { code = 'net'; }
@@ -172,6 +174,7 @@ const say = (body) => async () => {
   if (!res.ok) throw new Error(res.status);
   return URL.createObjectURL(await res.blob());
 };
+const clip = (name) => async () => `audio/${name}-${lang === 'hinglish' ? 'hi' : lang}.mp3`; // the agent's recorded lines
 function speaker(name, source, { className = 'talk hear', small = false } = {}) {
   const label = el('span', { className: small ? 'sr' : '' }, name);
   let player, busy = false;
@@ -238,7 +241,7 @@ function home() {
   const say = el('ul', { className: 'say', hidden: true }, T.say.map((t) => el('li', {}, t)));
   const links = el('div', { className: 'ways' }, button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
   const play = el('section', { className: 'play' }, el('div', {}, el('h2', {}, T.playTitle), el('p', {}, T.playLead)),
-    button('cta', () => { caught = 0; game(0); }, icon('sound'), T.playGo));
+    el('div', {}, button('cta', () => { caught = 0; game(0); }, icon('sound'), T.playGo), button('link', bargain, T.bargainGo)));
   const how = el('section', { className: 'how' }, el('h2', {}, T.howTitle), el('ol', {}, T.how.map((t) => el('li', {}, t))),
     el('p', {}, T.trust), el('a', { href: 'https://github.com/BinaryBhakti/asli-rate', target: '_blank', rel: 'noopener' }, T.source));
   const rest = [eg, links, play, flatLesson(), how];
@@ -272,7 +275,7 @@ const PITCHES = [
 let caught = 0;
 function game(i) {
   const title = el('h1', {}, T.gameTitle);
-  const voice = speaker(T.hearPitch, async () => `audio/pitch-${i}-${lang === 'hinglish' ? 'hi' : lang}.mp3`, { className: 'talk' });
+  const voice = speaker(T.hearPitch, clip(`pitch-${i}`), { className: 'talk' });
   screen('q game', title, () => game(i), el('p', { className: 'round' }, T.round(i + 1, PITCHES.length)),
     el('blockquote', {}, `“${T.pitches[i]}”`), voice.talk, title,
     el('div', { className: 'guesses' }, PITCHES[i].choices.map((c) => button('pick', () => caughtOut(i, c), `${c}%`))),
@@ -289,8 +292,70 @@ function caughtOut(i, guess, counted = false) {
       el('p', { className: 'real' }, T.realRate, number), el('p', { className: 'extra' }, T.extra(rupees(r.extra)))),
     el('section', { className: 'before' }, el('p', { className: 'why' }, T.gameWhy[i]),
       last && el('div', { className: 'note' }, el('h2', {}, T.gameEnd(caught, PITCHES.length)), el('p', {}, T.gameEndLead)),
-      button('cta', last ? () => { other = null; home(); } : () => game(i + 1), last ? T.gameOwn : T.gameNext)));
+      button('cta', last ? bargain : () => game(i + 1), last ? T.bargainGo : T.gameNext),
+      last && el('div', { className: 'links' }, button('link', () => { other = null; home(); }, T.gameOwn))));
   rosette(canvas, '#ffb81c'); countUp(number, o.rate, r.realRate);
+}
+
+// ---- bargain with the agent: the AI listens and talks, bargain.js decides what is given ----
+function bargain() {
+  const wins = [], start = calculate(offerAfter([]));
+  let now = start, left = TURNS;
+  const title = el('h1', {}, T.bargainTitle), canvas = el('canvas', { ariaHidden: 'true' }), number = el('span', { className: 'rate' });
+  const told = el('p', { className: 'told' }), extra = el('p', { className: 'extra' }), turns = el('p', { className: 'round' });
+  const words = el('blockquote', {}), heard = el('p', { className: 'heard' }), sound = el('div', {});
+  const label = el('span', {}, T.bargainTalk), problem = el('p', { className: 'heard' });
+  const finish = () => bargained(wins, start, now);
+  const show = () => {
+    const o = offerAfter(wins);
+    told.textContent = `${T.told} ${o.rate}% ${T.withFees(o.type, rupees(o.fee))}`;
+    number.textContent = `${now.realRate.toFixed(1)}%`; extra.textContent = T.extra(rupees(now.extra)); turns.textContent = T.turnsLeft(left);
+  };
+  const speak = (text, source) => {
+    words.textContent = `“${text}”`;
+    const voice = speaker(T.hearAgain, source); sound.replaceChildren(voice.talk); voice.play();
+  };
+  const turn = (move, text, source) => {
+    const was = now;
+    if (move) wins.push(move);
+    now = calculate(offerAfter(wins)); left--;
+    show(); countUp(number, was.realRate, now.realRate);
+    scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); // the falling number is above the buttons on a phone
+    speak(text, source);
+    live.textContent = `${text} ${T.realRate} ${now.realRate.toFixed(1)}%`;
+    if (chips[move]) { chips[move].disabled = true; chips[move].prepend(icon('done')); }
+    if (!left || wins.length === MOVES.length) { talk.replaceWith(end); choose.remove(); quit.remove(); end.focus({ preventScroll: true }); }
+  };
+  const idle = () => { talk.classList.remove('live'); talk.disabled = false; label.textContent = T.bargainTalk; };
+  const talk = button('cta', () => { stopVoice?.(); problem.textContent = ''; record({
+    to: 'bargain', extra: { wins },
+    onStart() { talk.classList.add('live'); label.textContent = T.speakLive; live.textContent = T.listening; },
+    onSend() { talk.classList.remove('live'); talk.disabled = true; label.textContent = T.thinking; choose.inert = true; },
+    onFail(text) { idle(); choose.inert = false; problem.textContent = live.textContent = text; },
+    onDone(d) { idle(); choose.inert = false; heard.textContent = T.youSaid(d.heard); turn(d.move, d.reply, d.voice ? async () => `data:audio/mpeg;base64,${d.voice}` : clip(`reply-${d.line}`)); },
+  }); }, icon('mic'), label);
+  const chips = Object.fromEntries(MOVES.map((m) => [m, button('pick', () => {
+    if (recorder) return;
+    heard.textContent = T.youSaid(T.sayAsk[m]); problem.textContent = ''; turn(m, T.replies[m], clip(`reply-${m}`));
+  }, T.sayAsk[m])]));
+  const choose = el('div', {}, el('p', { className: 'hint' }, T.bargainOr), el('div', { className: 'picks' }, Object.values(chips)));
+  const end = button('cta', finish, T.bargainEnd), quit = el('div', { className: 'links' }, button('link', finish, T.bargainEnd));
+  screen('result bargain', title, bargain,
+    el('section', { className: 'reveal' }, canvas, title, el('p', { className: 'lead' }, T.bargainLead), told, el('p', { className: 'real' }, T.realRate, number), extra),
+    el('section', { className: 'before' }, el('div', { className: 'note' }, turns, heard, words, sound), problem, talk, choose, quit, el('p', { className: 'fine' }, T.gameNote)));
+  rosette(canvas, '#ffb81c'); show();
+  speak(T.replies.open, clip('reply-open'));
+}
+function bargained(wins, start, now) {
+  const saved = start.extra - now.extra, missed = MOVES.filter((m) => !wins.includes(m)), real = now.realRate.toFixed(1);
+  const title = el('h1', {}, saved >= 1 ? T.savedTitle(rupees(saved)) : T.savedNone), canvas = el('canvas', { ariaHidden: 'true' }), number = el('span', { className: 'rate' }, `${real}%`);
+  screen('result', title, () => bargained(wins, start, now),
+    el('section', { className: 'reveal' }, canvas, title, el('p', { className: 'real' }, T.realRate, number), saved >= 1 && el('p', { className: 'extra' }, T.fromTo(start.realRate.toFixed(1), real))),
+    el('section', { className: 'before' }, el('h2', {}, missed.length ? T.missed : T.allAsked),
+      missed.length > 0 && el('ul', { className: 'asks' }, missed.map((m) => el('li', {}, `“${T.sayAsk[m]}”`))),
+      el('p', { className: 'why' }, T.realAgent),
+      button('cta', () => { other = null; home(); }, T.gameOwn), el('div', { className: 'links' }, button('link', bargain, T.bargainAgain))));
+  rosette(canvas, '#ffb81c'); countUp(number, start.realRate, now.realRate);
 }
 
 // ---- a paper offer ----
@@ -382,7 +447,7 @@ function ask(field) {
   const label = el('span', {}, T.speak);
   const idle = () => { talk.classList.remove('live'); talk.disabled = false; label.textContent = T.speakAgain; };
   const talk = button('talk', () => record({
-    field,
+    extra: { field },
     onStart() { talk.classList.add('live'); label.textContent = T.speakLive; live.textContent = T.listening; },
     onSend() { talk.classList.remove('live'); talk.disabled = true; label.textContent = T.thinking; },
     onFail(text) { idle(); words.textContent = live.textContent = text; },
@@ -509,13 +574,35 @@ function result() {
       terms.length > 0 && el('section', {}, el('h2', {}, T.termsTitle), el('ul', { className: 'asks' }, terms.map(([k, v]) => el('li', {}, el('span', {}, el('strong', {}, `${T[k]}: `), v))))),
       el('section', {}, el('h2', {}, T.before), el('p', { className: 'hint' }, icon('sound'), T.letPhoneAsk), el('ul', { className: 'asks' }, asks.map(([t, body]) =>
         el('li', {}, el('span', {}, `“${t}”`), speaker(T.letPhoneAsk, say(body), { className: 'ask', small: true }).talk)))),
-      button('cta', () => { other = other ? null : { r }; home(); }, other ? T.another : T.compareOffer),
-      el('div', { className: 'links' }, button('link', review, T.edit), !other && button('link', home, T.another)),
-      el('p', { className: 'fine' }, `${example ? `${T.isExample} ` : ''}${T.noAdvice}`)));
+      button('cta', inWriting, T.writeGo),
+      el('section', { className: 'rights' }, el('h2', {}, T.rightsTitle), rightsFor(offer, signs, paper).map((k) => el('details', {}, el('summary', {}, T.rights[k][0]),
+        el('p', {}, T.rights[k][1]), el('a', { href: LINK[k], target: '_blank', rel: 'noopener' }, T.readRule))), el('p', { className: 'heard' }, T.rightsNote)),
+      el('div', { className: 'links' }, button('link', () => { other = other ? null : { r }; home(); }, other ? T.another : T.compareOffer), button('link', review, T.edit), !other && button('link', home, T.another)),
+      el('p', { className: 'fine' }, `${example ? `${T.isExample} ` : ''}${T.noAdvice} ${T.method}`)));
   shared = false;
   rosette(canvas, '#ffb81c');
   if (heard) spoken.play(); // asked aloud, answered aloud
   if (worse) countUp(number, told ?? 0, r.realRate);
+}
+
+// What was said, as a message to the agent. The person edits it and sends it themselves.
+function inWriting() {
+  const r = calculate(offer), title = el('h1', {}, T.writeTitle);
+  const said = Object.keys(FIELD).filter((k) => offer[k] != null).map((k) => `- ${T.label[k]}: ${shown(k)}`);
+  const text = el('textarea', { rows: 12, ariaLabel: T.writeTitle, value: [T.msgOpen, ...said, '', T.msgRate(r.realRate.toFixed(1)), T.msgAsk].join('\n') });
+  const label = el('span', {}, T.writeAdd), problem = el('p', { className: 'words' }), copy = el('span', {}, T.writeCopy);
+  const idle = () => { talk.classList.remove('live'); talk.disabled = false; label.textContent = T.writeAdd; };
+  const talk = button('talk', () => { problem.textContent = ''; record({
+    to: 'promise',
+    onStart() { talk.classList.add('live'); label.textContent = T.speakLive; live.textContent = T.listening; },
+    onSend() { talk.classList.remove('live'); talk.disabled = true; label.textContent = T.thinking; },
+    onFail(t) { idle(); problem.textContent = live.textContent = t; },
+    onDone(d) { idle(); text.value += `\n\n${T.msgAlso} ${d.text}`; text.scrollTop = text.scrollHeight; live.textContent = d.text; },
+  }); }, icon('mic'), label);
+  screen('q', title, inWriting, title, el('p', { className: 'lead' }, T.writeLead), text, talk, problem,
+    el('div', { className: 'foot' }, button('cta', () => open(`https://wa.me/?text=${encodeURIComponent(text.value)}`, '_blank', 'noopener'), T.writeSend),
+      el('div', { className: 'links' }, button('link', async () => { try { await navigator.clipboard.writeText(text.value); copy.textContent = live.textContent = T.copied; } catch { text.select(); } }, copy)),
+      el('p', { className: 'fine' }, T.writeNote)));
 }
 
 let shared = false;

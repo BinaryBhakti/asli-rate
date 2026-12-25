@@ -13,7 +13,7 @@ test('all languages have the same text', () => {
 
 test('translations keep every number and every gap to fill', () => {
   const leaves = (v) => (typeof v === 'object' ? Object.values(v).flatMap(leaves) : [typeof v === 'function' ? v('{a}', '{b}', '{c}', '{d}', '{e}') : v]);
-  const marks = (s) => s.match(/\{\w\}|\d[\d,]*/g) ?? [];
+  const marks = (s) => s.match(/\{\w\}|\d+(?:,\d+)*/g) ?? [];
   const en = leaves(ALL.en);
   for (const code of Object.keys(LANGUAGES).slice(3)) leaves(ALL[code]).forEach((text, i) => { for (const m of marks(en[i])) assert.ok(marks(text).includes(m), `${code}: "${text}" lost ${m}`); });
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { question, speech } from '../lib/speech.js';
-import { SPEAKER } from '../api/speak.js';
+import { AGENT, SPEAKER } from '../lib/voices.js';
 import { ALL, voiceLang } from '../lib/text.js';
 
 const loan = { principal: 100000, months: 24, emi: null, rate: 12, type: 'flat', fee: 2500 };
@@ -23,7 +23,7 @@ test('every language can speak the numbers, and has a voice', () => {
   for (const lang of Object.keys(ALL)) {
     assert.match(speech(lang, loan), /12.*24\.2.*26,500/, lang);
     assert.match(question(lang, 'challenge', loan), /24\.2%/, lang);
-    assert.ok(SPEAKER[voiceLang(lang)], lang);
+    assert.ok(SPEAKER[voiceLang(lang)] && AGENT[voiceLang(lang)], lang);
   }
 });
 

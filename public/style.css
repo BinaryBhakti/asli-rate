@@ -181,7 +181,7 @@ section > .asks { margin-bottom: 0; }
   .home > section { grid-column: 1 / -1; margin-top: 5rem; }
   .home .play { grid-template-columns: 1fr auto; align-items: center; padding: 2.5rem 3rem; } .play .cta { width: auto; padding-inline: 2rem; } .play h2 { font-size: 2.25rem; }
   .home .flat { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; } .flat h2, .how h2 { font-size: 2.25rem; } .flat p { font-size: 1.25rem; } .lab { margin: 0; }
-  .how ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3rem; } .how p { max-width: 44rem; }
+  .how ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; } .how p { max-width: 44rem; }
   main.result { display: grid; grid-template-columns: 1.15fr 1fr; column-gap: 5rem; align-content: start; padding-top: 2rem; }
   .result .reveal { margin: 0; padding: 0 0 2rem; } .reveal canvas { width: 34rem; height: 34rem; right: -9rem; top: -9rem; }
   .result .before { grid-column: 2; grid-row: 1 / 3; } .result .before section:first-child h2 { margin-top: 0; }
@@ -189,3 +189,15 @@ section > .asks { margin-bottom: 0; }
   header { padding-inline: max(1.5rem, calc((100vw - 65rem) / 2)); }
 }
 @media (prefers-reduced-motion: reduce) { *, canvas { animation: none !important; transition: none !important; } }
+
+/* bargain, in writing, rights */
+.bargain h1 { font-size: 2.35rem; } .bargain .told { margin-top: 1rem; } .bargain .real { margin-top: .5rem; } .bargain .extra { margin-top: .5rem; font-size: 1.375rem; }
+.bargain .rate { font-size: clamp(5rem, 26vw, 9rem); }
+.bargain blockquote { margin: .5rem 0 0; font-size: 1.3125rem; font-weight: 600; text-wrap: pretty; }
+.bargain .talk { margin-top: .75rem; } .bargain .cta { margin-top: 1.25rem; } .bargain .cta.live { background: #fff; }
+.dark .pick { background: var(--ink-2); } .dark .pick:active { background: var(--rule); } .pick:disabled { color: var(--note); cursor: default; } .pick svg { width: 1.2rem; margin: -.2rem .4rem 0 0; }
+.play .link { display: block; margin: .5rem auto 0; }
+textarea { width: 100%; margin-top: 1.5rem; padding: 1rem 1.25rem; border: 0; border-radius: 1.125rem; background: var(--paper); color: var(--ink); font: inherit; resize: vertical; }
+.rights details { border-top: 1px solid var(--rule); } .rights h2 + details { margin-top: .75rem; }
+.rights summary { min-height: 3.25rem; padding: .85rem 0; font-size: 1.25rem; font-weight: 650; cursor: pointer; }
+.rights a { display: inline-block; padding: .75rem 0 1rem; color: var(--note); font-weight: 650; text-underline-offset: .3em; }

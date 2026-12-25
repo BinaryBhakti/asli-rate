@@ -1,5 +1,6 @@
 import { limited } from '../lib/limit.js';
-import { chat, fail, sarvam } from '../lib/sarvam.js';
+import { badAudio, listen } from '../lib/listen.js';
+import { chat, fail } from '../lib/sarvam.js';
 import { signs } from '../lib/signs.js';
 import { FITS, answersFor, interpret, spokenNumbers } from '../public/loan.js';
 
@@ -16,17 +17,6 @@ const SCHEMA = {
   type: 'object', additionalProperties: false, required: FIELDS,
   properties: Object.fromEntries(FIELDS.map((k) => [k, { type: ['number', 'null'] }])),
 };
-
-async function listen(audio, mode) {
-  const type = audio.type.split(';')[0];
-  const form = new FormData();
-  form.set('file', new Blob([audio], { type }), `offer.${type.split('/')[1]}`);
-  form.set('model', 'saaras:v4');
-  form.set('mode', mode);
-  form.set('language_code', 'unknown');
-  const r = await sarvam('/speech-to-text', form);
-  return { text: r.transcript?.trim() ?? '', language: r.language_code };
-}
 
 // `heard` is what the person said, in their language. `text` is what we read numbers from: our number reader
 // knows Hindi and English, so for every other language Saaras also translates the same recording to English.
@@ -52,8 +42,8 @@ export async function POST(request) {
   try {
     const form = await request.formData().catch(() => null);
     const audio = form?.get('audio'), field = form?.get('field');
-    if (!(audio instanceof Blob) || !/^(audio|video)\/[\w.+-]+/.test(audio.type)) return fail(400, 'no-audio');
-    if (audio.size > 4_000_000) return fail(413, 'too-long');
+    const bad = badAudio(audio);
+    if (bad) return fail(...bad);
     const wait = limited(request);
     if (wait) return fail(429, wait);
     const { heard, text } = await understand(audio, form.get('lang'));

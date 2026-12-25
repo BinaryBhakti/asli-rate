@@ -12,13 +12,14 @@ const leaves = (v, path = []) => (typeof v === 'object' ? Object.entries(v).flat
   : [[path, typeof v === 'function' ? v('{0}', '{1}', '{2}', '{3}', '{4}') : v]]);
 // Gemma sometimes slips in letters from another script, so only the right one and Latin may appear.
 const stray = (t, script) => new RegExp(`(?!\\p{Script=${script}}|\\p{Script=Latin})\\p{L}`, 'u').test(t);
+const digits = (t) => t?.replace(/\p{Nd}/gu, (d) => { let c = d.codePointAt(0), n = 0; while (/\p{Nd}/u.test(String.fromCodePoint(c - n - 1)) && n < 9) n++; return n; }); // native digits to 0-9
 const holes = (s) => [...new Set(s.match(/\{\d\}/g))].sort().join();
 
 const prompt = (code) => `You translate the screen text of "Asli Rate", an Indian app. People tell it a loan offer and it shows the real yearly rate and extra cost.
 Translate each item into ${NAMES[code]}, in its own script. Use the simple, polite, everyday words people speak at a shop, not formal or bookish language. Address the user politely.
 You get the English and the Hindi of every item: match their meaning and stay as short.
 Keep {0}, {1}... exactly as they are, placed where the grammar needs them. Keep digits as 0-9. Keep these in Latin letters: EMI, KFS, APR, RBI, PDF, AI, WhatsApp, flat, reducing, ₹, %.
-Item keys starting with "voice" or "pitches" are read aloud. "pitches" is a loan agent talking to a customer. "units" are number words after a figure: crore, lakh, thousand.
+Item keys starting with "voice", "replies" or "pitches" are read aloud. "pitches" and "replies" are a loan agent talking to a customer. "sayAsk" is the customer talking to the agent. "msg" items are a polite message to the agent. "units" are number words after a figure: crore, lakh, thousand.
 Reply with only a JSON object: the same keys, translated values.`;
 
 async function translate(code, only) {
@@ -28,7 +29,7 @@ async function translate(code, only) {
   const old = (await import(file).catch(() => null))?.default ?? {};
   const bad = (x, t) => typeof t !== 'string' || !t.trim() || stray(t, SCRIPT[code]) || holes(t) !== holes(x.en) || (t.length > 25 && !new RegExp(`\\p{Script=${SCRIPT[code]}}`, 'u').test(t));
   const done = { name: 'Asli Rate' };
-  for (const x of items) { const t = x.path.reduce((v, k) => v?.[k], old); if (t && !bad(x, t) && !only?.includes(x.path[0])) done[x.key] = t; }
+  for (const x of items) { const t = x.path.reduce((v, k) => v?.[k], old); if (t && !bad(x, t) && !only?.includes(x.path[0])) done[x.key] = digits(t); }
   for (let round = 0; round < 6; round++) {
     const todo = items.filter((x) => !(x.key in done)), size = round ? 4 : 10;
     const groups = Array.from({ length: Math.ceil(todo.length / size) }, (_, i) => todo.slice(i * size, (i + 1) * size));
@@ -39,7 +40,7 @@ async function translate(code, only) {
           messages: [{ role: 'system', content: prompt(code) }, { role: 'user', content: JSON.stringify(Object.fromEntries(group.map((x) => [x.key, { en: x.en, hi: x.hi }]))) }],
         }, 60_000);
         const got = JSON.parse(choices[0].message.content);
-        for (const x of group) if (!bad(x, got[x.key])) done[x.key] = got[x.key].trim();
+        for (const x of group) if (!bad(x, got[x.key])) done[x.key] = digits(got[x.key]).trim();
       } catch (e) { if (e.status === 429) await new Promise((r) => setTimeout(r, 8_000)); else console.error(code, e.message); }
     }));
   }

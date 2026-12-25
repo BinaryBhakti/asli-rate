@@ -69,6 +69,8 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .talk { display: inline-flex; align-items: center; gap: .5rem; align-self: flex-start; margin-top: 1.25rem; min-height: 3.25rem; padding: 0 1.25rem 0 1rem; border: 2px solid var(--ink); border-radius: 1rem; background: none; font-weight: 650; cursor: pointer; }
 .talk span { padding-top: .25em; }
 .talk.live { background: var(--ink); color: var(--note); }
+.hear { border-color: var(--note); color: var(--note); }
+.hear.live { background: var(--note); color: var(--ink); }
 .foot { margin-top: auto; padding-top: 2rem; }
 
 /* what we understood */

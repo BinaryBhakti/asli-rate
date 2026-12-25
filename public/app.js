@@ -18,6 +18,7 @@ const FIELD = { principal: { money: true }, months: { picks: [6, 12, 24, 36] }, 
 
 const ICON = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
+  sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
   done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
 
@@ -61,7 +62,7 @@ for (const [code, [name, tag]] of Object.entries(LANGUAGES)) {
 }
 
 function screen(name, title, draw, ...kids) {
-  cancelRecording();
+  cancelRecording(); stopVoice?.();
   if (trail.at(-1) !== draw) trail.push(draw);
   document.body.className = name === 'result' ? 'dark' : '';
   document.querySelector('meta[name=theme-color]').content = name === 'result' ? '#1d1038' : '#ffb81c';
@@ -141,6 +142,39 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, field }) {
   };
   mine.start();
   onStart();
+}
+
+// ---- spoken answer ----
+let stopVoice;
+function voice() {
+  const label = el('span', {}, T.listen), said = JSON.stringify({ lang, offer });
+  let player, busy = false;
+  const show = (text, on) => { label.textContent = text; talk.classList.toggle('live', on); };
+  const play = async () => {
+    if (busy) return;
+    if (player && !player.paused) { player.pause(); return; }
+    busy = true;
+    let gone = false;
+    stopVoice = () => { gone = true; player?.pause(); if (player) URL.revokeObjectURL(player.src); stopVoice = null; };
+    try {
+      if (!player) {
+        show(T.preparing, false);
+        const res = await fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: said });
+        if (!res.ok) throw new Error((await res.json()).error);
+        const audio = new Audio(URL.createObjectURL(await res.blob()));
+        if (gone) return URL.revokeObjectURL(audio.src);
+        player = audio;
+        player.onpause = player.onended = () => { player.currentTime = 0; show(T.listen, false); };
+      }
+      await player.play();
+      show(T.stop, true);
+    } catch (e) {
+      // Some phones block sound that starts by itself; the clip is ready, so one tap plays it.
+      show(e.name === 'NotAllowedError' ? T.listen : T.noVoice, false);
+    } finally { busy = false; }
+  };
+  const talk = button('talk hear', play, icon('sound'), label);
+  return { talk, play };
 }
 
 // ---- screens ----
@@ -296,12 +330,14 @@ function result() {
   const real = r.realRate.toFixed(1), told = offer.rate, worse = told == null || r.realRate - told >= 0.1;
   const canvas = el('canvas', { ariaHidden: 'true' }), number = el('span', { className: 'rate' }, `${real}%`);
   const title = el('h1', { className: 'sr' }, `${T.realRate} ${real}%`);
+  const spoken = voice();
   const share = offer.principal / (offer.principal + r.extra);
   screen('result', title, result,
     el('section', { className: 'reveal' }, canvas, title,
       told != null && el('p', { className: 'told' }, `${T.told} `, worse ? el('s', {}, `${told}%`) : `${told}%`),
       el('p', { className: 'real' }, worse ? T.realRate : T.rateHonest, number),
       el('p', { className: 'extra' }, r.extra < 1 ? T.noExtra : T.extra(rupees(r.extra))),
+      spoken.talk,
       el('div', { className: 'bar', ariaHidden: 'true' }, el('i', { style: `flex:${share}` }), r.extra >= 1 && el('i', { style: `flex:${1 - share}` })),
       el('div', { className: 'key' }, el('span', {}, `${T.loan} ${rupees(offer.principal)}`), el('span', {}, `${T.cost} ${rupees(r.extra)}`)),
       el('p', { className: 'heard' }, T.instalment(rupees(r.emi), offer.months)),
@@ -313,6 +349,7 @@ function result() {
       el('div', { className: 'links' }, button('link', review, T.edit)),
       el('p', { className: 'fine' }, `${example ? `${T.isExample} ` : ''}${T.noAdvice}`)));
   rosette(canvas, '#ffb81c');
+  if (heard) spoken.play(); // asked aloud, answered aloud
   if (still || !worse) return;
   const from = told ?? 0, t0 = performance.now();
   (function step(t) {

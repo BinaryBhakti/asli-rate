@@ -8,6 +8,8 @@ Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
 
 > Status: Day 1 (25 Dec 2026). Runs locally. No live link yet.
 
+**[Watch the 34-second demo](docs/demo.mp4)** (sample offer in a computer voice; the app and its answers are real).
+
 ## What works today
 
 - Speak an offer in any order (up to 28 seconds), or type it. No format to learn.
@@ -19,6 +21,7 @@ Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
 - Shows when a loan with a higher quoted rate would cost less, worked out on your own numbers (for example 16% reducing against 12% flat).
 - Switch the screen between Hindi, Hinglish and English at any point. You can speak in any of them, whatever the screen shows.
 - Three questions to ask the agent before signing.
+- Speaks the answer aloud, in Hindi or English. If you spoke the offer, the answer starts by itself.
 
 ## Sarvam products used
 
@@ -26,13 +29,15 @@ Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
 |---|---|---|
 | Saaras v4 (speech to text) | `listen()` in `api/check.js` | Turns the spoken offer into text |
 | Sarvam 105B | `extract()` in `api/check.js` | Decides which spoken number is the price, rate, months, fee or EMI |
+| Bulbul v4 (text to speech) | `api/speak.js` | Speaks the result: the quoted rate, the real rate, the extra rupees and what to ask for |
 
-Spoken answers with Bulbul and reading a paper offer with Document AI are planned, not built.
+Reading a paper offer with Document AI is planned, not built.
 
 ## How it works
 
 ```
 phone mic -> POST /api/check -> Saaras v4 -> Sarvam 105B -> interpret() -> you confirm -> calculate() in the browser
+result    -> POST /api/speak -> calculate() again on the server -> Bulbul v4 -> phone speaker
 ```
 
 **The AI never does the maths.** `interpret()` reads the numbers out of the transcript itself and drops any AI answer that was not actually spoken. `calculate()` then works out the monthly rate at which your instalments equal the money you really received, times 12. This is the method behind the APR in RBI's Key Facts Statement, and a test checks it against RBI's published example (₹20,000 loan, 17.07%).
@@ -51,7 +56,7 @@ npm run dev                  # http://localhost:3000
 
 ## Privacy
 
-No login, no database, no analytics. A recording goes to our server and on to Sarvam's API. The app does not save or log it. The API key stays on the server. The page loads its font (Anek Devanagari) from Google Fonts, so Google sees that request.
+No login, no database, no analytics. A recording goes to our server and on to Sarvam's API. The app does not save or log it. To speak the answer, the page sends the loan's numbers to our server, and the finished sentence goes to Sarvam. The API key stays on the server. The page loads its font (Anek Devanagari) from Google Fonts, so Google sees that request.
 
 ## Limitations
 

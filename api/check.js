@@ -1,3 +1,4 @@
+import { limited } from '../lib/limit.js';
 import { fail, sarvam } from '../lib/sarvam.js';
 import { FITS, answersFor, interpret, spokenNumbers } from '../public/loan.js';
 
@@ -42,6 +43,8 @@ export async function POST(request) {
     const audio = form?.get('audio'), field = form?.get('field');
     if (!(audio instanceof Blob) || !/^(audio|video)\/[\w.+-]+/.test(audio.type)) return fail(400, 'no-audio');
     if (audio.size > 4_000_000) return fail(413, 'too-long');
+    const wait = limited(request);
+    if (wait) return fail(429, wait);
     const transcript = await listen(audio);
     if (field) { // reply to a single question: no AI needed to sort one number
       const options = Object.hasOwn(FITS, field) ? answersFor(field, transcript) : [];

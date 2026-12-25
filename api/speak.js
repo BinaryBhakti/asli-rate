@@ -1,3 +1,4 @@
+import { limited } from '../lib/limit.js';
 import { fail, sarvam } from '../lib/sarvam.js';
 import { speech } from '../lib/speech.js';
 
@@ -16,6 +17,8 @@ export async function POST(request) {
   const { lang, offer } = (await request.json().catch(() => null)) ?? {};
   const text = offer && typeof offer === 'object' ? speech(lang, offer) : null;
   if (!text) return fail(400, 'numbers');
+  const wait = limited(request);
+  if (wait) return fail(429, wait);
   const preferred = process.env.SARVAM_TTS_MODEL || FLASH;
   try {
     const audio = await say(preferred, lang, text, 8_000).catch((e) => {

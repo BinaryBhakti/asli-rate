@@ -37,7 +37,7 @@ export const TEXT = {
     before: 'साइन करने से पहले ये पूछिए', asks: ['KFS दिखाइए। उसमें APR कितना लिखा है?', 'फीस और बीमा काटकर हाथ में कितना मिलेगा?', 'लोन जल्दी चुकाऊँ, तो कितना चार्ज लगेगा?'],
     another: 'दूसरा लोन देखिए', edit: 'नंबर बदलिए', isExample: 'यह उदाहरण है।', noAdvice: 'यह सिर्फ़ हिसाब है, लोन लेने या न लेने की सलाह नहीं।',
     fail: {
-      unclear: 'ठीक से सुनाई नहीं दिया। फ़ोन पास रखकर फिर बोलिए।', busy: 'अभी बहुत लोग पूछ रहे हैं। एक मिनट बाद फिर बोलिए।', 'too-long': 'बात लंबी हो गई। थोड़ा छोटा बोलिए।',
+      unclear: 'ठीक से सुनाई नहीं दिया। फ़ोन पास रखकर फिर बोलिए।', busy: 'अभी बहुत लोग पूछ रहे हैं। एक मिनट बाद फिर बोलिए।', limit: 'आज की बोलने की सीमा पूरी हो गई। लिखकर अब भी देख सकते हैं।', 'too-long': 'बात लंबी हो गई। थोड़ा छोटा बोलिए।',
       mic: 'माइक बंद है। ब्राउज़र में माइक की इजाज़त दीजिए, या लिखकर बताइए।', net: 'इंटरनेट नहीं चल रहा। फिर कोशिश कीजिए।', other: 'अभी कुछ गड़बड़ है। थोड़ी देर बाद फिर कोशिश कीजिए।',
     },
   },
@@ -75,7 +75,7 @@ export const TEXT = {
     before: 'Sign karne se pehle yeh poochhiye', asks: ['KFS dikhaiye. Usmein APR kitna likha hai?', 'Fees aur insurance kaatkar haath mein kitna milega?', 'Loan jaldi chukaun, to kitna charge lagega?'],
     another: 'Doosra loan dekhiye', edit: 'Number badaliye', isExample: 'Yeh example hai.', noAdvice: 'Yeh sirf hisaab hai, loan lene ya na lene ki salaah nahi.',
     fail: {
-      unclear: 'Theek se sunai nahi diya. Phone paas rakhkar phir boliye.', busy: 'Abhi bahut log poochh rahe hain. Ek minute baad phir boliye.', 'too-long': 'Baat lambi ho gayi. Thoda chhota boliye.',
+      unclear: 'Theek se sunai nahi diya. Phone paas rakhkar phir boliye.', busy: 'Abhi bahut log poochh rahe hain. Ek minute baad phir boliye.', limit: 'Aaj ki bolne ki limit poori ho gayi. Likhkar ab bhi dekh sakte hain.', 'too-long': 'Baat lambi ho gayi. Thoda chhota boliye.',
       mic: 'Mic band hai. Browser mein mic ki ijaazat dijiye, ya likhkar bataiye.', net: 'Internet nahi chal raha. Phir koshish kijiye.', other: 'Abhi kuch gadbad hai. Thodi der baad phir koshish kijiye.',
     },
   },
@@ -113,7 +113,7 @@ export const TEXT = {
     before: 'Ask this before you sign', asks: ['Show me the KFS. What APR does it say?', 'How much will I receive after fees and insurance?', 'What is the charge if I repay early?'],
     another: 'Check another loan', edit: 'Change the numbers', isExample: 'This is an example.', noAdvice: 'This only shows the cost. It is not advice to take or refuse a loan.',
     fail: {
-      unclear: 'We couldn’t hear that clearly. Hold the phone closer and try again.', busy: 'Too many people are asking right now. Try again in a minute.', 'too-long': 'That was too long. Try a shorter version.',
+      unclear: 'We couldn’t hear that clearly. Hold the phone closer and try again.', busy: 'Too many people are asking right now. Try again in a minute.', limit: 'Voice has reached its limit for today. You can still type.', 'too-long': 'That was too long. Try a shorter version.',
       mic: 'The microphone is off. Allow it in your browser, or type instead.', net: 'You seem to be offline. Try again.', other: 'Something went wrong. Try again in a little while.',
     },
   },

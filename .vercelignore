@@ -1,0 +1,10 @@
+.env*
+.git
+.claude
+docs
+test
+server.js
+*.ogg
+*.m4a
+*.mp3
+*.wav

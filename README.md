@@ -54,9 +54,11 @@ npm test
 npm run dev                  # http://localhost:3000
 ```
 
+To deploy, run `vercel deploy --prod` and set `SARVAM_API_KEY` in the Vercel project. Usage limits are in `lib/limit.js`.
+
 ## Privacy
 
-No login, no database, no analytics. A recording goes to our server and on to Sarvam's API. The app does not save or log it. To speak the answer, the page sends the loan's numbers to our server, and the finished sentence goes to Sarvam. The API key stays on the server. The page loads its font (Anek Devanagari) from Google Fonts, so Google sees that request.
+No login, no database, no analytics. To limit usage, the server keeps a count per network address in memory for up to a day. A recording goes to our server and on to Sarvam's API. The app does not save or log it. To speak the answer, the page sends the loan's numbers to our server, and the finished sentence goes to Sarvam. The API key stays on the server. The page loads its font (Anek Devanagari) from Google Fonts, so Google sees that request.
 
 ## Limitations
 

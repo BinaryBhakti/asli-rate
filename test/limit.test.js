@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LIMITS, limited } from '../lib/limit.js';
+
+const from = (ip) => new Request('http://x', { headers: { 'x-real-ip': ip } });
+const DAY = 86_400_000, start = 100 * DAY;
+
+test('limits: per minute, per day, everyone, and a fresh start next day', () => {
+  for (let i = 0; i < LIMITS.minute; i++) assert.equal(limited(from('a'), start), null);
+  assert.equal(limited(from('a'), start), 'busy');
+  assert.equal(limited(from('b'), start), null, 'another visitor is not affected');
+  assert.equal(limited(from('a'), start + 60_000), null, 'a minute later it works again');
+
+  let t = start + DAY;
+  for (let i = 0; i < LIMITS.day; i++) assert.equal(limited(from('a'), t += 6_000), null);
+  assert.equal(limited(from('a'), t + 60_000), 'limit');
+
+  t = start + 2 * DAY;
+  assert.equal(limited(from('a'), t), null, 'next day');
+  for (let i = 1; i < LIMITS.everyone; i++) assert.equal(limited(from(`v${i}`), t), null);
+  assert.equal(limited(from('new'), t), 'limit');
+});

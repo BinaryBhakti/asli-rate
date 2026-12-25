@@ -133,8 +133,8 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, field }) {
     let data, code;
     try {
       const res = await fetch('/api/check', { method: 'POST', body });
-      data = await res.json();
-      if (!res.ok) code = data.error;
+      data = await res.json().catch(() => ({})); // the host's own errors are not JSON
+      if (!res.ok) code = data.error ?? (res.status === 429 ? 'busy' : 'other');
     } catch { code = 'net'; }
     if (recorder !== mine) return; // the person moved on
     recorder = null;

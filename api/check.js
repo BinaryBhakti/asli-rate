@@ -1,3 +1,4 @@
+import { fail, sarvam } from '../lib/sarvam.js';
 import { FITS, answersFor, interpret, spokenNumbers } from '../public/loan.js';
 
 const FIELDS = ['principal', 'rate', 'months', 'fee', 'emi'];
@@ -13,22 +14,6 @@ const SCHEMA = {
   type: 'object', additionalProperties: false, required: FIELDS,
   properties: Object.fromEntries(FIELDS.map((k) => [k, { type: ['number', 'null'] }])),
 };
-
-class SarvamError extends Error {
-  constructor(status) { super(`Sarvam returned ${status}`); this.status = status; }
-}
-
-async function sarvam(path, body) {
-  const form = body instanceof FormData;
-  const res = await fetch(`https://api.sarvam.ai${path}`, {
-    method: 'POST',
-    headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, ...(!form && { 'Content-Type': 'application/json' }) },
-    body: form ? body : JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!res.ok) throw new SarvamError(res.status);
-  return res.json();
-}
 
 async function listen(audio) {
   const type = audio.type.split(';')[0];
@@ -50,8 +35,6 @@ async function extract(transcript, numbers) {
   // One retry for a blank or cut-off reply; API errors go straight to the user.
   try { return await ask(); } catch (e) { if (!(e instanceof SyntaxError)) throw e; return ask(); }
 }
-
-const fail = (status, error) => Response.json({ error }, { status });
 
 export async function POST(request) {
   try {

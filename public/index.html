@@ -1,11 +1,16 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffb81c">
-<meta name="description" content="एजेंट ने जो लोन बताया, बोलिए। असली सालाना रेट देखिए।">
-<title>असली रेट</title>
+<meta name="description" content="Say a loan or EMI offer in your own language, or show its photo. See the real yearly rate and the full extra cost before you sign.">
+<meta property="og:title" content="Asli Rate: they said 12%. What will it really cost?">
+<meta property="og:description" content="Say the loan offer in any of 11 languages. See the real yearly rate before you sign.">
+<meta property="og:image" content="https://asli-rate.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<title>Asli Rate</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..800&display=swap">
@@ -13,13 +18,14 @@
 </head>
 <body>
 <header>
-  <button id="back" type="button" aria-label="पीछे जाइए" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <span class="mark">असली रेट</span>
-  <div id="langs" role="group"></div>
+  <button id="back" type="button" aria-label="Go back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span class="mark">Asli Rate</span>
+  <button id="lang" type="button" aria-haspopup="dialog"></button>
 </header>
 <main id="app"></main>
+<dialog id="langs"></dialog>
 <p id="live" class="sr" role="status"></p>
-<noscript>इस ऐप के लिए JavaScript चालू कीजिए।</noscript>
+<noscript>Please turn on JavaScript to use this app. इस ऐप के लिए JavaScript चालू कीजिए।</noscript>
 <script type="module" src="app.js"></script>
 </body>
 </html>

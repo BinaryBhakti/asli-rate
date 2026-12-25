@@ -71,8 +71,9 @@ const PREFIX = { साढे: 0.5, सवा: 0.25, पौने: -0.25 };
 const WORDS = {
   ...Object.fromEntries(plain(ONE_TO_99).trim().split(/\s+/).map((w, i) => [w, i + 1])),
   डेढ: 1.5, ढाई: 2.5, छः: 6, पचानबे: 95,
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12,
+  ...Object.fromEntries('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w, i) => [w, i + 1])),
 };
+const TENS = Object.fromEntries('twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').map((w, i) => [w, 20 + i * 10]));
 const SCALE = {
   सौ: 100, हजार: 1e3, लाख: 1e5, करोड: 1e7,
   hundred: 100, thousand: 1e3, k: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, crore: 1e7,
@@ -94,12 +95,17 @@ export function spokenNumbers(text, answer = false) {
   const out = [];
   let gapIsFiller = false;
 
-  const read = (i) => {
+  const read = (i, bare = answer) => {
     const start = i;
     const add = Object.hasOwn(PREFIX, t[i] ?? '') ? PREFIX[t[i++]] : null;
     let n = digits(t[i]);
     let word = false;
     if (n === undefined && Object.hasOwn(WORDS, t[i] ?? '')) { n = WORDS[t[i]]; word = true; }
+    if (n === undefined && Object.hasOwn(TENS, t[i] ?? '')) { // "twenty four", "twenty-four"
+      n = TENS[t[i]]; word = true;
+      const one = t[i + 1] === '-' ? i + 2 : i + 1;
+      if (WORDS[t[one]] < 10 && /^[a-z]/.test(t[one])) { n += WORDS[t[one]]; i = one; }
+    }
     if (n !== undefined) i++;
     const scaled = Object.hasOwn(SCALE, t[i] ?? '');
     // A bare "लाख" may follow a number word we failed to read, so do not take it as 1 lakh.
@@ -108,7 +114,7 @@ export function spokenNumbers(text, answer = false) {
     let scale = 1;
     while (Object.hasOwn(SCALE, t[i] ?? '')) scale *= SCALE[t[i++]];
     // "दो" also means "give": a bare number word only counts next to a unit.
-    if (word && !answer && !scaled && !Object.hasOwn(UNIT, t[i] ?? '')) return null;
+    if (word && !bare && !scaled && !Object.hasOwn(UNIT, t[i] ?? '')) return null;
     return { n: n * scale, scale, end: i, start };
   };
 
@@ -122,6 +128,9 @@ export function spokenNumbers(text, answer = false) {
     i = a.end;
     let last = a.scale;
     for (let b; last > 1 && (b = read(i)) && b.scale > 1 && b.scale < last;) { a.n += b.n; last = b.scale; i = b.end; }
+    // "one hundred sixty seven": the last part has no scale of its own.
+    const tail = last === 100 && !/^\d/.test(t[i] ?? '') && read(i, true);
+    if (tail && tail.scale === 1 && tail.n < 100 && !Object.hasOwn(UNIT, t[tail.end] ?? '')) { a.n += tail.n; i = tail.end; }
     const unit = Object.hasOwn(UNIT, t[i] ?? '') ? UNIT[t[i++]] : undefined;
     out.push({ n: Math.round(a.n * 100) / 100, unit, near: gapIsFiller });
     gapIsFiller = true;

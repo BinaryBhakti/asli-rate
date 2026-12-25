@@ -1,11 +1,15 @@
 import { calculate, cheaperAtHigherRate } from './loan.js';
-import { LANGUAGES, TEXT } from './strings.js';
+import { LANGUAGES, TEXT, loadText } from './strings.js';
 
-const app = document.getElementById('app'), back = document.getElementById('back'), live = document.getElementById('live'), langs = document.getElementById('langs');
+const $ = (id) => document.getElementById(id);
+const app = $('app'), back = $('back'), live = $('live'), langs = $('langs'), langButton = $('lang');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let lang = 'hi', T = TEXT.hi;
-try { const saved = localStorage.getItem('lang'); if (Object.hasOwn(TEXT, saved)) { lang = saved; T = TEXT[lang]; } } catch { /* storage blocked: stay in Hindi */ }
+// Saved choice, then the phone's own language, then English.
+let lang = 'en', T = TEXT.en;
+const wanted = [...navigator.languages].map((l) => l.split('-')[0]).map((l) => (l === 'or' ? 'od' : l)).find((l) => Object.hasOwn(LANGUAGES, l));
+try { lang = localStorage.getItem('lang') ?? wanted; } catch { lang = wanted; /* storage blocked */ }
+if (!Object.hasOwn(LANGUAGES, lang)) lang = 'en';
 
 const rupees = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
 const inWords = (n) => {
@@ -19,13 +23,18 @@ const FIELD = { principal: { money: true }, months: { picks: [6, 12, 24, 36] }, 
 const ICON = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
   sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
+  camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/>',
+  type: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3"/>',
+  share: '<path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',
+  down: '<path d="M6 9.5l6 6 6-6"/>',
   done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
 
-let offer, skipped, options, heard, alsoHeard, example, trail;
+let offer, skipped, options, heard, alsoHeard, example, trail, signs, paper;
+let other = null; // the first of two offers, when comparing
 function reset() {
   offer = { principal: null, months: null, emi: null, rate: null, type: null, fee: null };
-  skipped = new Set(); options = {}; heard = ''; alsoHeard = []; example = false; trail = [];
+  skipped = new Set(); options = {}; heard = ''; alsoHeard = []; example = false; trail = []; signs = []; paper = null;
 }
 
 // ---- tiny DOM helper: strings always become text, never HTML ----
@@ -45,27 +54,38 @@ const button = (className, onclick, ...kids) => el('button', { type: 'button', c
 // ---- language ----
 function labels() {
   document.documentElement.lang = LANGUAGES[lang][1];
-  document.title = document.querySelector('.mark').textContent = T.name;
+  document.querySelector('.mark').textContent = T.name;
   back.setAttribute('aria-label', T.back);
-  langs.setAttribute('aria-label', T.language);
-  for (const b of langs.children) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  langButton.replaceChildren(LANGUAGES[lang][0], icon('down'));
+  langButton.setAttribute('aria-label', `${T.language}: ${LANGUAGES[lang][0]}`);
 }
-for (const [code, [name, tag]] of Object.entries(LANGUAGES)) {
-  const b = button('', () => {
-    lang = code; T = TEXT[code];
-    try { localStorage.setItem('lang', code); } catch { /* not remembered, still works */ }
-    trail.at(-1)();
-    b.focus({ preventScroll: true });
-  }, name);
-  b.dataset.lang = code; b.lang = tag;
-  langs.append(b);
+async function useLanguage(code) {
+  const font = LANGUAGES[code][2];
+  if (font && !$(font)) document.head.append(el('link', { id: font, rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=Anek+${font}:wdth,wght@75..125,400..800&display=swap` }));
+  T = await loadText(code); lang = code;
+  document.body.style.fontFamily = font ? `"Anek ${font}", "Anek Devanagari", system-ui, sans-serif` : '';
 }
+langButton.onclick = () => {
+  langs.replaceChildren(el('h2', {}, T.chooseLanguage), el('div', { className: 'choices' }, Object.entries(LANGUAGES).map(([code, [name, tag]]) => {
+    const b = button('pick', async () => {
+      langs.close();
+      try { await useLanguage(code); } catch { live.textContent = T.fail.net; return; }
+      try { localStorage.setItem('lang', code); } catch { /* not remembered, still works */ }
+      trail.pop()();
+    }, name);
+    b.lang = tag; b.setAttribute('aria-pressed', code === lang);
+    return b;
+  })));
+  langs.showModal();
+};
+langs.onclick = (e) => { if (e.target === langs) langs.close(); };
 
 function screen(name, title, draw, ...kids) {
-  cancelRecording(); stopVoice?.();
+  cancelRecording(); stopVoice?.(); reading?.abort();
   if (trail.at(-1) !== draw) trail.push(draw);
-  document.body.className = name === 'result' ? 'dark' : '';
-  document.querySelector('meta[name=theme-color]').content = name === 'result' ? '#1d1038' : '#ffb81c';
+  const dark = name === 'result';
+  document.body.className = dark ? 'dark' : '';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#1d1038' : '#ffb81c';
   app.className = name;
   app.replaceChildren(...kids.filter(Boolean));
   back.hidden = trail.length < 2;
@@ -129,6 +149,7 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, field }) {
     onSend();
     const body = new FormData();
     body.set('audio', new Blob(chunks, { type: mine.mimeType }));
+    body.set('lang', lang);
     if (field) body.set('field', field);
     let data, code;
     try {
@@ -144,50 +165,66 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, field }) {
   onStart();
 }
 
-// ---- spoken answer ----
+// ---- sound: one voice at a time ----
 let stopVoice;
-function voice() {
-  const label = el('span', {}, T.listen), said = JSON.stringify({ lang, offer });
+const say = (body) => async () => {
+  const res = await fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, ...body }) });
+  if (!res.ok) throw new Error(res.status);
+  return URL.createObjectURL(await res.blob());
+};
+function speaker(name, source, { className = 'talk hear', small = false } = {}) {
+  const label = el('span', { className: small ? 'sr' : '' }, name);
   let player, busy = false;
   const show = (text, on) => { label.textContent = text; talk.classList.toggle('live', on); };
   const play = async () => {
     if (busy) return;
     if (player && !player.paused) { player.pause(); return; }
+    stopVoice?.();
     busy = true;
     let gone = false;
-    stopVoice = () => { gone = true; player?.pause(); if (player) URL.revokeObjectURL(player.src); stopVoice = null; };
+    const stop = stopVoice = () => { gone = true; player?.pause(); if (stopVoice === stop) stopVoice = null; };
     try {
       if (!player) {
-        show(T.preparing, false);
-        const res = await fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: said });
-        if (!res.ok) throw new Error((await res.json()).error);
-        const audio = new Audio(URL.createObjectURL(await res.blob()));
-        if (gone) return URL.revokeObjectURL(audio.src);
+        show(T.preparing, false); talk.classList.add('loading');
+        const audio = new Audio(await source());
         player = audio;
-        player.onpause = player.onended = () => { player.currentTime = 0; show(T.listen, false); };
+        player.onpause = player.onended = () => { player.currentTime = 0; show(name, false); };
       }
+      if (gone) return show(name, false);
       await player.play();
       show(T.stop, true);
     } catch (e) {
       // Some phones block sound that starts by itself; the clip is ready, so one tap plays it.
-      show(e.name === 'NotAllowedError' ? T.listen : T.noVoice, false);
-    } finally { busy = false; }
+      show(e.name === 'NotAllowedError' ? name : T.noVoice, false);
+      if (small && e.name !== 'NotAllowedError') live.textContent = T.noVoice;
+    } finally { busy = false; talk.classList.remove('loading'); }
   };
-  const talk = button('talk hear', play, icon('sound'), label);
+  const talk = button(className, play, icon('sound'), label);
   return { talk, play };
+}
+
+// Counts the big number up from what was said to what is true.
+function countUp(number, from, to) {
+  if (still || Math.abs(to - from) < 0.1) return;
+  const t0 = performance.now();
+  (function step(t) {
+    const k = Math.min(1, Math.max(0, (t - t0 - 350) / 1100));
+    number.textContent = `${(from + (to - from) * (1 - (1 - k) ** 3)).toFixed(1)}%`;
+    if (k < 1 && number.isConnected) requestAnimationFrame(step);
+  })(t0);
 }
 
 // ---- screens ----
 function home() {
   reset();
-  const title = el('h1', {}, T.homeTitle), lead = el('p', { className: 'lead' }, T.homeLead);
+  const title = el('h1', {}, T.homeTitle), lead = el('p', { className: 'lead' }, other ? T.comparing(other.r.realRate.toFixed(1), rupees(other.r.extra)) : T.homeLead);
   const canvas = el('canvas', {}), middle = el('span', {}, icon('mic'));
   const note = el('p', { className: 'micnote' }, T.tap), eg = el('p', { className: 'eg' }, T.example);
   const mic = button('mic idle', () => record({
     onStart() {
       mic.className = 'mic'; middle.replaceChildren(icon('done')); mic.setAttribute('aria-label', T.done);
       title.textContent = live.textContent = T.listening; lead.textContent = T.sayWhat; note.textContent = T.finish;
-      say.hidden = false; links.style = eg.style = 'visibility:hidden'; // keep the mic where the finger is
+      say.hidden = false; for (const n of rest) n.style.visibility = 'hidden'; // keep the mic where the finger is
     },
     onLevel: (v) => rosette(canvas, '#1d1038', v),
     onSend() {
@@ -195,15 +232,109 @@ function home() {
       title.textContent = live.textContent = T.thinking; lead.textContent = note.textContent = ''; say.hidden = true;
     },
     onFail(text) { home(); document.querySelector('.lead').textContent = live.textContent = text; },
-    onDone(d) { offer = d.offer; options = d.ask; heard = d.transcript; alsoHeard = d.alsoHeard; next(); },
+    onDone(d) { offer = d.offer; options = d.ask; heard = d.transcript; alsoHeard = d.alsoHeard; signs = d.signs; next(); },
   }), canvas, middle);
   mic.setAttribute('aria-label', T.micLabel);
   const say = el('ul', { className: 'say', hidden: true }, T.say.map((t) => el('li', {}, t)));
-  const links = el('div', { className: 'links' },
-    button('link', () => next(), T.type),
-    button('link', () => { example = true; heard = ''; Object.assign(offer, { principal: 1e5, months: 24, rate: 12, type: 'flat', fee: 2500 }); review(); }, T.showExample));
-  screen('home', title, home, el('div', { className: 'intro' }, title, lead, say), el('div', { className: 'stage' }, mic, note, eg), links);
+  const links = el('div', { className: 'ways' }, button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
+  const play = el('section', { className: 'play' }, el('div', {}, el('h2', {}, T.playTitle), el('p', {}, T.playLead)),
+    button('cta', () => { caught = 0; game(0); }, icon('sound'), T.playGo));
+  const how = el('section', { className: 'how' }, el('h2', {}, T.howTitle), el('ol', {}, T.how.map((t) => el('li', {}, t))),
+    el('p', {}, T.trust), el('a', { href: 'https://github.com/BinaryBhakti/asli-rate', target: '_blank', rel: 'noopener' }, T.source));
+  const rest = [eg, links, play, flatLesson(), how];
+  screen('home', title, home, el('div', { className: 'intro' }, title, lead, say), el('div', { className: 'stage' }, mic, note, eg), links, ...rest.slice(2));
   rosette(canvas, '#b46a00');
+}
+
+// Two sliders that show what a "flat" rate really is. Uses the same maths as everything else.
+function flatLesson() {
+  const real = el('strong', { className: 'was' }), told = el('output', {}), time = el('output', {});
+  const slide = (label, min, max, step, value, out) => {
+    const input = el('input', { type: 'range', min, max, step, value, oninput: () => draw() });
+    return { input, row: el('label', {}, el('span', {}, label), out, input) };
+  };
+  const rate = slide(T.agentSays, 6, 30, 1, 12, told), months = slide(T.timeToPay, 6, 60, 6, 24, time);
+  const draw = () => {
+    told.textContent = `${rate.input.value}% flat`; time.textContent = T.months(+months.input.value);
+    real.textContent = `${calculate({ principal: 1e5, rate: +rate.input.value, type: 'flat', months: +months.input.value, fee: 0 }).realRate.toFixed(1)}%`;
+  };
+  draw();
+  return el('section', { className: 'flat' }, el('div', {}, el('h2', {}, T.flatTitle), el('p', {}, T.flatBody)),
+    el('div', { className: 'lab' }, rate.row, months.row, el('p', { ariaLive: 'polite' }, `${T.reallyIs} `, real)));
+}
+
+// ---- catch the agent: three made-up pitches, so anyone can feel the trick without an offer of their own ----
+const PITCHES = [
+  { offer: { principal: 1e5, months: 24, rate: 12, type: 'flat', fee: 2500 }, choices: [12, 16, 24] },
+  { offer: { principal: 18000, months: 6, rate: 0, emi: 3000, fee: 1100 }, choices: [0, 8, 22] },
+  { offer: { principal: 1e5, months: 24, rate: 16, type: 'reducing', fee: 0 }, choices: [16, 24, 32] },
+];
+let caught = 0;
+function game(i) {
+  const title = el('h1', {}, T.gameTitle);
+  const voice = speaker(T.hearPitch, async () => `audio/pitch-${i}-${lang === 'hinglish' ? 'hi' : lang}.mp3`, { className: 'talk' });
+  screen('q game', title, () => game(i), el('p', { className: 'round' }, T.round(i + 1, PITCHES.length)),
+    el('blockquote', {}, `“${T.pitches[i]}”`), voice.talk, title,
+    el('div', { className: 'guesses' }, PITCHES[i].choices.map((c) => button('pick', () => caughtOut(i, c), `${c}%`))),
+    el('p', { className: 'heard' }, T.gameNote));
+  voice.play();
+}
+function caughtOut(i, guess, counted = false) {
+  const { offer: o, choices } = PITCHES[i], r = calculate(o), real = r.realRate.toFixed(1), last = i === PITCHES.length - 1;
+  const right = choices.every((c) => Math.abs(guess - r.realRate) <= Math.abs(c - r.realRate));
+  if (right && !counted) caught++;
+  const title = el('h1', {}, right ? T.gameRight : T.gameWrong), number = el('span', { className: 'rate' }, `${real}%`), canvas = el('canvas', { ariaHidden: 'true' });
+  screen('result', title, () => caughtOut(i, guess, true),
+    el('section', { className: 'reveal' }, canvas, title, el('p', { className: 'told gap' }, `${T.told} `, r.realRate - o.rate >= 0.1 ? el('s', {}, `${o.rate}%`) : `${o.rate}%`),
+      el('p', { className: 'real' }, T.realRate, number), el('p', { className: 'extra' }, T.extra(rupees(r.extra)))),
+    el('section', { className: 'before' }, el('p', { className: 'why' }, T.gameWhy[i]),
+      last && el('div', { className: 'note' }, el('h2', {}, T.gameEnd(caught, PITCHES.length)), el('p', {}, T.gameEndLead)),
+      button('cta', last ? () => { other = null; home(); } : () => game(i + 1), last ? T.gameOwn : T.gameNext)));
+  rosette(canvas, '#ffb81c'); countUp(number, o.rate, r.realRate);
+}
+
+// ---- a paper offer ----
+let reading;
+// Phone photos are large; 1600 px is plenty to read and quick to send.
+async function shrink(file) {
+  if (file.type === 'application/pdf') return file;
+  const bitmap = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = el('canvas', { width: bitmap.width * k, height: bitmap.height * k }), c = canvas.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height); c.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.85));
+}
+function photo(problem) {
+  const title = el('h1', {}, T.photoTitle), lead = el('p', { className: 'lead' }, typeof problem === 'string' ? problem : T.photoLead);
+  const pick = (props) => el('input', { type: 'file', hidden: true, onchange: (e) => e.target.files[0] && send(e.target.files[0]), ...props });
+  const camera = pick({ accept: 'image/*' }), files = pick({ accept: 'image/*,application/pdf' });
+  camera.setAttribute('capture', 'environment');
+  const sample = async () => { try { await send(await (await fetch('sample-offer.jpg')).blob(), true); } catch { photo(T.fail.net); } };
+  const phone = matchMedia('(pointer: coarse)').matches;
+  screen('q', title, photo, title, lead, camera, files,
+    el('div', { className: 'big' }, phone && button('cta', () => camera.click(), icon('camera'), T.takePhoto), button(phone ? 'pick' : 'cta', () => files.click(), T.chooseFile)),
+    button('sheet', sample, el('img', { src: 'sample-offer.jpg', alt: '', width: 1000, height: 1300 }), el('span', {}, T.trySample)),
+    el('p', { className: 'heard' }, T.photoPrivacy));
+  if (typeof problem === 'string') live.textContent = problem;
+}
+async function send(file, isSample = false) {
+  let code, data, small;
+  try { small = await shrink(file); if (small.size > 4e6) throw 0; } catch { return photo(T.fail['bad-file']); }
+  const title = el('h1', {}, T.reading), url = small.type === 'application/pdf' ? null : URL.createObjectURL(small);
+  screen('q', title, photo, title, el('div', { className: 'scan' }, url ? el('img', { src: url, alt: '' }) : el('b', {}, 'PDF')));
+  live.textContent = T.reading;
+  const mine = reading = new AbortController(), body = new FormData();
+  body.set('file', small); body.set('lang', lang);
+  try {
+    const res = await fetch('/api/read', { method: 'POST', body, signal: mine.signal });
+    data = await res.json().catch(() => ({}));
+    if (!res.ok) code = data.error ?? (res.status === 429 ? 'busy' : 'other');
+  } catch { code = 'net'; }
+  if (url) URL.revokeObjectURL(url);
+  if (mine.signal.aborted) return; // the person moved on
+  reading = null;
+  if (code) return photo(T.fail[code] ?? T.fail.other);
+  offer = data.offer; options = data.ask; paper = { fees: data.fees, terms: data.terms }; example = isSample; heard = ''; alsoHeard = []; signs = []; skipped = new Set();
+  next();
 }
 
 // The next thing worth asking, or the summary when we know enough.
@@ -225,7 +356,7 @@ function next() {
 function ask(field) {
   const f = FIELD[field], draw = () => ask(field);
   const title = el('h1', {}, T.q[field]);
-  const save = (v) => { offer[field] = v; skipped.delete(field); if (v == null) skipped.add(field); delete options[field]; example = false; next(); };
+  const save = (v) => { offer[field] = v; skipped.delete(field); if (v == null) skipped.add(field); delete options[field]; example = false; if (paper && field === 'fee') paper.fees = {}; next(); };
   if (field === 'type') {
     return screen('q', title, draw, title, el('div', { className: 'big' },
       ['flat', 'reducing'].map((k) => button('pick', () => save(k), T[k][0], el('small', {}, T[k][1]))),
@@ -292,10 +423,11 @@ function rows() {
 }
 
 function review() {
-  const title = el('h1', {}, example ? T.exampleTitle : T.reviewTitle);
+  const title = el('h1', {}, paper ? T.paperTitle : T.reviewTitle);
   const left = alsoHeard.filter((n) => !Object.values(offer).includes(n));
   screen('q', title, review, title,
     el('p', { className: 'lead' }, example ? T.exampleLead : T.reviewLead), rows(),
+    paper && Object.keys(paper.fees).length > 0 && el('p', { className: 'heard' }, T.paperFees(Object.entries(paper.fees).map(([k, v]) => `${T[k]} ${rupees(v)}`).join(', '))),
     left.length > 0 && el('p', { className: 'heard' }, T.alsoHeard(left.map(rupees).join(', '))),
     heard && el('p', { className: 'heard' }, T.youSaid(heard)),
     el('div', { className: 'foot' }, button('cta', result, T.see)));
@@ -324,39 +456,73 @@ function comparison(r) {
     el('p', {}, T.why), el('p', { className: 'heard' }, T.fair));
 }
 
+// Two real offers side by side.
+function versus(r) {
+  const most = Math.max(r.extra, other.r.extra, 1), low = r.realRate < other.r.realRate ? r : other.r;
+  const line = (name, x) => el('li', { className: x === low ? '' : 'yours' }, el('span', {}, `${name}, ${x.realRate.toFixed(1)}%`),
+    el('strong', {}, T.more(rupees(x.extra))), el('i', { style: `width:${(x.extra / most) * 100}%`, ariaHidden: 'true' }), x === low && el('em', {}, T.lowerRate));
+  return el('section', { className: 'compare' }, el('h2', {}, T.twoOffers), el('ul', {}, line(T.firstOffer, other.r), line(T.secondOffer, r)));
+}
+
+// The link carries the numbers after "#", which browsers never send to a server.
+const KEYS = ['principal', 'months', 'emi', 'rate', 'type', 'fee'];
+async function share(r, label) {
+  const url = `${location.origin}/#o=${KEYS.map((k) => offer[k] ?? '').join('_')}`, text = T.shareText(r.realRate.toFixed(1), rupees(r.extra));
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text, url });
+    await navigator.clipboard.writeText(`${text} ${url}`); label.textContent = live.textContent = T.copied;
+  } catch { /* they closed the share sheet */ }
+}
+function sharedOffer() {
+  const parts = /^#o=([\w.]+)$/.exec(location.hash)?.[1].split('_');
+  if (!parts) return null;
+  history.replaceState(null, '', '/');
+  const o = Object.fromEntries(KEYS.map((k, i) => [k, !parts[i] ? null : k === 'type' ? (['flat', 'reducing'].includes(parts[i]) ? parts[i] : null) : Number(parts[i])]));
+  return calculate(o).realRate == null ? null : o;
+}
+
 function result() {
   const r = calculate(offer);
   if (r.need || r.error) return stuck(r);
   const real = r.realRate.toFixed(1), told = offer.rate, worse = told == null || r.realRate - told >= 0.1;
   const canvas = el('canvas', { ariaHidden: 'true' }), number = el('span', { className: 'rate' }, `${real}%`);
   const title = el('h1', { className: 'sr' }, `${T.realRate} ${real}%`);
-  const spoken = voice();
-  const share = offer.principal / (offer.principal + r.extra);
+  const spoken = speaker(T.listen, say({ offer })), portion = offer.principal / (offer.principal + r.extra);
+  const stop = [...(told === 0 && r.extra >= 1 ? ['free'] : []), ...signs];
+  const terms = Object.entries(paper?.terms ?? {}).filter(([, v]) => v);
+  const asks = T.asks.map((t, i) => [t, { ask: i }]);
+  if (told != null && worse) asks.unshift([T.challenge(told, real), { ask: 'challenge', offer }]);
+  const sent = el('span', {}, T.share);
   screen('result', title, result,
-    el('section', { className: 'reveal' }, canvas, title,
+    el('section', { className: 'reveal' }, canvas, title, shared && el('p', { className: 'told' }, T.shared),
       told != null && el('p', { className: 'told' }, `${T.told} `, worse ? el('s', {}, `${told}%`) : `${told}%`),
       el('p', { className: 'real' }, worse ? T.realRate : T.rateHonest, number),
       el('p', { className: 'extra' }, r.extra < 1 ? T.noExtra : T.extra(rupees(r.extra))),
-      spoken.talk,
-      el('div', { className: 'bar', ariaHidden: 'true' }, el('i', { style: `flex:${share}` }), r.extra >= 1 && el('i', { style: `flex:${1 - share}` })),
+      el('div', { className: 'ways' }, spoken.talk, button('talk hear', () => share(r, sent), icon('share'), sent)),
+      el('div', { className: 'bar', ariaHidden: 'true' }, el('i', { style: `flex:${portion}` }), r.extra >= 1 && el('i', { style: `flex:${1 - portion}` })),
       el('div', { className: 'key' }, el('span', {}, `${T.loan} ${rupees(offer.principal)}`), el('span', {}, `${T.cost} ${rupees(r.extra)}`)),
       el('p', { className: 'heard' }, T.instalment(rupees(r.emi), offer.months)),
       offer.fee == null && el('p', { className: 'note' }, T.feeWarn)),
-    comparison(r),
-    el('section', { className: 'before' },
-      el('h2', {}, T.before), el('ul', { className: 'asks' }, T.asks.map((t) => el('li', {}, `“${t}”`))),
-      button('cta', home, T.another),
-      el('div', { className: 'links' }, button('link', review, T.edit)),
+    other ? versus(r) : comparison(r),
+    el('div', { className: 'before' },
+      stop.length > 0 && el('section', { className: 'stop' }, el('h2', {}, T.signsTitle), el('ul', {}, stop.map((k) => el('li', {}, el('strong', {}, T.signs[k][0]), T.signs[k][1])))),
+      terms.length > 0 && el('section', {}, el('h2', {}, T.termsTitle), el('ul', { className: 'asks' }, terms.map(([k, v]) => el('li', {}, el('span', {}, el('strong', {}, `${T[k]}: `), v))))),
+      el('section', {}, el('h2', {}, T.before), el('p', { className: 'hint' }, icon('sound'), T.letPhoneAsk), el('ul', { className: 'asks' }, asks.map(([t, body]) =>
+        el('li', {}, el('span', {}, `“${t}”`), speaker(T.letPhoneAsk, say(body), { className: 'ask', small: true }).talk)))),
+      button('cta', () => { other = other ? null : { r }; home(); }, other ? T.another : T.compareOffer),
+      el('div', { className: 'links' }, button('link', review, T.edit), !other && button('link', home, T.another)),
       el('p', { className: 'fine' }, `${example ? `${T.isExample} ` : ''}${T.noAdvice}`)));
+  shared = false;
   rosette(canvas, '#ffb81c');
   if (heard) spoken.play(); // asked aloud, answered aloud
-  if (still || !worse) return;
-  const from = told ?? 0, t0 = performance.now();
-  (function step(t) {
-    const k = Math.min(1, Math.max(0, (t - t0 - 350) / 1100));
-    number.textContent = (from + (r.realRate - from) * (1 - (1 - k) ** 3)).toFixed(1) + '%';
-    if (k < 1 && number.isConnected) requestAnimationFrame(step);
-  })(t0);
+  if (worse) countUp(number, told ?? 0, r.realRate);
 }
 
-home();
+let shared = false;
+function start() {
+  const o = sharedOffer();
+  home();
+  if (o) { offer = o; shared = true; result(); }
+}
+addEventListener('hashchange', start);
+useLanguage(lang).catch(() => { lang = 'en'; T = TEXT.en; }).then(start);

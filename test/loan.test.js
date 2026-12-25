@@ -37,6 +37,15 @@ test('reads spoken numbers', () => {
   assert.deepEqual(n('मुझे दो, 1800,5800'), [1800, 5800]);
 });
 
+test('reads English number words', () => {
+  const n = (t) => spokenNumbers(t).map((x) => x.n);
+  assert.deepEqual(n('This phone is eighteen thousand rupees, three thousand a month for six months, charge one thousand one hundred'), [18000, 3000, 6, 1100]);
+  assert.deepEqual(n('one lakh twenty five thousand, five thousand one hundred sixty seven rupees, twenty-four months'), [125000, 5167, 24]);
+  assert.deepEqual(n('पाँच हज़ार एक सौ सड़सठ रुपये, चौबीस महीने'), [5167, 24]);
+  assert.deepEqual(n('five hundred, two years'), [500, 2]);
+  assert.deepEqual(answersFor('months', 'thirty six'), [36]);
+});
+
 test('drops numbers nobody said', () => {
   const r = interpret('बस 12% है, बहुत सस्ता लोन है', { ...none, principal: 100000, rate: 12 });
   assert.equal(r.offer.principal, null);

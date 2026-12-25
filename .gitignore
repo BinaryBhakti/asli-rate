@@ -8,6 +8,7 @@ node_modules/
 *.opus
 *.m4a
 *.mp3
+!public/audio/*.mp3
 *.wav
 *.webm
 *.aac

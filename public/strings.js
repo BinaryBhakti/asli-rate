@@ -1,14 +1,19 @@
-// Every word on screen, in three languages. The test checks that all three have the same keys.
-// hinglish = Hindi in Roman letters.
-export const LANGUAGES = { hi: ['हिंदी', 'hi'], hinglish: ['Hinglish', 'hi-Latn'], en: ['English', 'en'] };
+// Every word on screen and in the spoken answer. Hindi, Hinglish and English are written here by hand;
+// the other nine are in lang/, made by scripts/translate.mjs. The test checks that all have the same keys.
+// hinglish = Hindi in Roman letters. Each entry: [name, HTML tag, Anek font family].
+export const LANGUAGES = {
+  hi: ['हिंदी', 'hi'], hinglish: ['Hinglish', 'hi-Latn'], en: ['English', 'en'],
+  bn: ['বাংলা', 'bn', 'Bangla'], mr: ['मराठी', 'mr'], te: ['తెలుగు', 'te', 'Telugu'], ta: ['தமிழ்', 'ta', 'Tamil'],
+  gu: ['ગુજરાતી', 'gu', 'Gujarati'], kn: ['ಕನ್ನಡ', 'kn', 'Kannada'], ml: ['മലയാളം', 'ml', 'Malayalam'], pa: ['ਪੰਜਾਬੀ', 'pa', 'Gurmukhi'], od: ['ଓଡ଼ିଆ', 'or', 'Odia'],
+};
 
 export const TEXT = {
   hi: {
     name: 'असली रेट', back: 'पीछे जाइए', language: 'भाषा',
-    homeTitle: 'एजेंट ने जो बोला, वो असली रेट है?',
-    homeLead: 'लोन या EMI के बारे में अपनी बोली में बताइए। जो छूट जाएगा, हम पूछ लेंगे।',
+    homeTitle: 'एजेंट 12% बोला। असल में कितना देना होगा?',
+    homeLead: 'लोन या EMI का ऑफ़र अपनी भाषा में बताइए। साइन करने से पहले असली रेट और ऊपर का पूरा खर्च देखिए।',
     tap: 'दबाकर बताइए', micLabel: 'दबाकर लोन के बारे में बताइए', example: 'जैसे: “फ़ोन 18~हज़ार का है, 3~हज़ार~महीना, 6~महीने~तक।”',
-    type: 'लिखकर बताइए', showExample: 'एक उदाहरण देखिए',
+    type: 'लिखकर बताइए',
     listening: 'सुन रहे हैं…', sayWhat: 'जितना याद है, उतना बताइए:', say: ['लोन कितने का', 'किस्त या ब्याज', 'कितने महीने', 'फीस या चार्ज'],
     finish: 'बोल लिया? दबाइए', done: 'हो गया', thinking: 'समझ रहे हैं…',
     q: { principal: 'लोन कितने का है?', months: 'कितने महीने किस्त देनी है?', emi: 'हर महीने कितनी किस्त देनी है?', rate: 'एजेंट ने कितना ब्याज बताया?', type: 'ब्याज किस पर लगेगा?', fee: 'कोई फीस या चार्ज भी है?' },
@@ -21,7 +26,7 @@ export const TEXT = {
     speak: 'बोलकर बताइए', speakLive: 'सुन रहे हैं, बोलकर दबाइए', speakAgain: 'फिर से बोलिए',
     enterNumber: 'नंबर लिखिए या बोलिए।', oddNumber: 'यह नंबर सही नहीं लगता।',
     units: ['करोड़', 'लाख', 'हज़ार'], rupees: (n) => `${n} रुपये`, monthsUnit: 'महीने', months: (n) => `${n} महीने`, years: (n) => `${n} साल`,
-    reviewTitle: 'एजेंट ने यही कहा था?', reviewLead: 'कुछ गलत हो तो उसे दबाकर बदलिए।', exampleTitle: 'मान लीजिए एजेंट ने यह कहा', exampleLead: 'यह सिर्फ़ एक उदाहरण है।',
+    reviewTitle: 'एजेंट ने यही कहा था?', reviewLead: 'कुछ गलत हो तो उसे दबाकर बदलिए।', exampleLead: 'यह सिर्फ़ एक उदाहरण है।',
     weWork: 'हम निकालेंगे', notTold: 'नहीं बताया', change: 'बदलने के लिए दबाइए', see: 'असली रेट देखिए', again: 'फिर से देखिए',
     alsoHeard: (list) => `यह भी सुना, पर हिसाब में नहीं जोड़ा: ${list}`, youSaid: (t) => `आपने कहा: “${t}”`,
     needTitle: 'एजेंट से एक बात पूछनी होगी', needBody: (q) => `“${q}” इसका जवाब मिले, तो यहाँ भर दीजिए।`,
@@ -36,17 +41,39 @@ export const TEXT = {
     why: 'Reducing में ब्याज सिर्फ़ बची हुई रकम पर लगता है। इसलिए बोला गया % नहीं, असली रेट मिलाइए।', fair: 'समझाने के लिए उदाहरण। रकम, समय और फीस दोनों में बराबर रखी है।',
     before: 'साइन करने से पहले ये पूछिए', asks: ['KFS दिखाइए। उसमें APR कितना लिखा है?', 'फीस और बीमा काटकर हाथ में कितना मिलेगा?', 'लोन जल्दी चुकाऊँ, तो कितना चार्ज लगेगा?'],
     another: 'दूसरा लोन देखिए', edit: 'नंबर बदलिए', isExample: 'यह उदाहरण है।', noAdvice: 'यह सिर्फ़ हिसाब है, लोन लेने या न लेने की सलाह नहीं।',
+    photo: 'फ़ोटो या PDF', playTitle: 'अभी कोई ऑफ़र नहीं है?', playLead: 'एक एजेंट की बात सुनिए और असली रेट पकड़िए।', playGo: 'एजेंट को सुनिए',
+    flatTitle: '“Flat” रेट क्यों धोखा देता है', flatBody: 'Flat में आख़िरी किस्त तक पूरे लोन पर ब्याज लगता है, उस पैसे पर भी जो आप लौटा चुके हैं।', agentSays: 'एजेंट बोले', timeToPay: 'कितने समय में', reallyIs: 'असल में',
+    howTitle: 'यह कैसे काम करता है', how: ['ऑफ़र बोलिए, उसकी फ़ोटो दिखाइए या लिखिए।', 'देख लीजिए कि हमने नंबर सही समझे।', 'असली रेट देखिए, और एजेंट से क्या पूछना है, सुनिए।'],
+    trust: 'AI सिर्फ़ सुनता और पढ़ता है। हिसाब हमारा कोड करता है, RBI के Key Facts Statement वाले तरीके से। न लॉगिन, न आपकी आवाज़ या कागज़ सेव होता है।', source: 'कोड देखिए', chooseLanguage: 'अपनी भाषा चुनिए',
+    round: (n, of) => `एजेंट ${n} / ${of}`, gameTitle: 'असली सालाना रेट कितना है?', hearPitch: 'एजेंट को सुनिए', hearAgain: 'फिर से सुनिए', gameNote: 'यह बनाया हुआ ऑफ़र है, आवाज़ कंप्यूटर की है।',
+    pitches: ['एक लाख रुपये ले जाइए, सर! ब्याज सिर्फ़ 12 प्रतिशत flat, दो साल की आसान किस्तें। बस 2,500 रुपये की छोटी सी प्रोसेसिंग फीस।', 'यह फ़ोन 18,000 रुपये का है। No cost EMI है! बस 3,000 रुपये महीना, 6 महीने तक। प्रोसेसिंग चार्ज सिर्फ़ 1,100 रुपये।', 'लोन एक लाख रुपये का है, दो साल के लिए। ब्याज 16 प्रतिशत, reducing। कोई प्रोसेसिंग फीस नहीं, और KFS में APR यहीं लिखा है।'],
+    gameRight: 'पकड़ लिया!', gameWrong: 'यहीं लोग फँसते हैं।',
+    gameWhy: ['ब्याज आख़िर तक पूरे एक लाख पर लगा, और फीस भी जुड़ी। इसलिए 12% असल में दोगुना निकला।', 'ब्याज का नाम नहीं लिया, पर 1,100 रुपये का चार्ज छह महीने के लोन पर भारी ब्याज जैसा ही है।', 'यह एजेंट सच बोला। 16% सुनने में ज़्यादा है, पर यह पहले वाले 12% से सस्ता है।'],
+    gameNext: 'अगला एजेंट', gameEnd: (n, of) => `आपने ${of} में से ${n} पकड़े`, gameEndLead: 'बोला गया % नहीं, असली रेट देखिए। अब अपना ऑफ़र जाँचिए।', gameOwn: 'अपना ऑफ़र जाँचिए',
+    photoTitle: 'ऑफ़र का कागज़ दिखाइए', photoLead: 'लोन का कागज़, EMI कार्ड, दुकान का बोर्ड या WhatsApp का स्क्रीनशॉट। PDF भी चलेगा।', takePhoto: 'फ़ोटो खींचिए', chooseFile: 'फ़ोटो या PDF चुनिए', trySample: 'नमूना कागज़ आज़माइए', photoPrivacy: 'कागज़ Sarvam AI पढ़ता है, हम उसे सेव नहीं करते। हो सके तो नाम और खाता नंबर ढक दीजिए।', reading: 'कागज़ पढ़ रहे हैं…',
+    paperTitle: 'कागज़ में यही लिखा है?', paperFees: (list) => `फीस में जोड़ा: ${list}`, processing: 'प्रोसेसिंग फीस', insurance: 'बीमा', otherFees: 'दूसरे चार्ज',
+    termsTitle: 'छोटे अक्षरों में यह भी लिखा है', foreclosure: 'लोन जल्दी चुकाने पर', lateFee: 'किस्त देर से देने पर',
+    signsTitle: 'एजेंट की इन बातों पर रुकिए', signs: { paper: ['कागज़ देने से टाल रहा है', 'लिखा हुआ KFS देखे बिना साइन मत कीजिए।'], hurry: ['जल्दी करवा रहा है', 'KFS मिलने के बाद सोचने का समय मिलता है। वह माँगिए।'], upfront: ['लोन से पहले पैसे माँग रहा है', 'यह ठगी का आम तरीका है। पैसे भेज चुके हैं, तो 1930 पर फ़ोन कीजिए।'], forced: ['बीमा या कुछ और ज़बरदस्ती दे रहा है', 'पूछिए: इसके बिना लोन का APR कितना है?'], free: ['“मुफ़्त” या “no cost” बोल रहा है', 'पूछिए: नकद में लेने पर कितनी छूट मिलेगी?'], vague: ['छोटा-मोटा चार्ज बोला, रकम नहीं बताई', 'हर चार्ज की रकम लिखवाइए।'], sure: ['बिना जाँच के लोन पक्का बोल रहा है', 'देखिए कि कंपनी RBI की सूची में है या नहीं।'] },
+    letPhoneAsk: 'फ़ोन से पुछवाइए', challenge: (told, real) => `आपने ${told}% बोला, पर मेरे हिसाब से असली सालाना रेट ${real}% है। KFS में APR दिखाइए।`,
+    share: 'घर वालों को भेजिए', shareText: (rate, extra) => `इस लोन का असली सालाना रेट ${rate}% है। लोन के ऊपर ${extra} देने होंगे। खुद देखिए:`, copied: 'लिंक कॉपी हो गया', shared: 'किसी ने आपको यह ऑफ़र भेजा है।',
+    compareOffer: 'दूसरे ऑफ़र से मिलाइए', comparing: (rate, extra) => `पहला ऑफ़र: असली रेट ${rate}%, ${extra} ज़्यादा। अब दूसरा बताइए।`, twoOffers: 'आपके दो ऑफ़र', firstOffer: 'पहला ऑफ़र', secondOffer: 'यह ऑफ़र', lowerRate: 'असली रेट कम',
+    voice: {
+      told: (x) => `एजेंट ने ${x} प्रतिशत बोला।`, but: (x) => `पर असली सालाना रेट ${x} प्रतिशत है।`, real: (x) => `असली सालाना रेट ${x} प्रतिशत है।`,
+      honest: (x) => `रेट सही बताया गया है, ${x} प्रतिशत।`, extra: (x) => `लोन के ऊपर आपको ${x} रुपये देने होंगे।`, none: 'इन नंबरों में कोई अलग खर्च नहीं है।',
+      fee: 'फीस नहीं बताई गई। फीस निकली, तो असली रेट और बढ़ेगा।', ask: 'साइन करने से पहले KFS माँगिए, और उसमें APR देखिए।',
+    },
     fail: {
+      'no-offer': 'इसमें लोन के नंबर नहीं मिले। पूरा कागज़ सीधा और साफ़ दिखाइए।', 'bad-file': 'सिर्फ़ फ़ोटो या PDF चलेगा, 4 MB तक।',
       unclear: 'ठीक से सुनाई नहीं दिया। फ़ोन पास रखकर फिर बोलिए।', busy: 'अभी बहुत लोग पूछ रहे हैं। एक मिनट बाद फिर बोलिए।', limit: 'आज की बोलने की सीमा पूरी हो गई। लिखकर अब भी देख सकते हैं।', 'too-long': 'बात लंबी हो गई। थोड़ा छोटा बोलिए।',
       mic: 'माइक बंद है। ब्राउज़र में माइक की इजाज़त दीजिए, या लिखकर बताइए।', net: 'इंटरनेट नहीं चल रहा। फिर कोशिश कीजिए।', other: 'अभी कुछ गड़बड़ है। थोड़ी देर बाद फिर कोशिश कीजिए।',
     },
   },
   hinglish: {
     name: 'Asli Rate', back: 'Peeche jaiye', language: 'Bhasha',
-    homeTitle: 'Agent ne jo bola, wo asli rate hai?',
-    homeLead: 'Loan ya EMI ke baare mein apni boli mein bataiye. Jo chhoot jayega, hum poochh lenge.',
+    homeTitle: 'Agent 12% bola. Asal mein kitna dena hoga?',
+    homeLead: 'Loan ya EMI ka offer apni bhasha mein bataiye. Sign karne se pehle asli rate aur upar ka poora kharcha dekhiye.',
     tap: 'Dabakar bataiye', micLabel: 'Dabakar loan ke baare mein bataiye', example: 'Jaise: “Phone 18~hazaar ka hai, 3~hazaar~mahina, 6~mahine~tak.”',
-    type: 'Likhkar bataiye', showExample: 'Ek example dekhiye',
+    type: 'Likhkar bataiye',
     listening: 'Sun rahe hain…', sayWhat: 'Jitna yaad hai, utna bataiye:', say: ['Loan kitne ka', 'EMI ya byaaj', 'Kitne mahine', 'Fees ya charge'],
     finish: 'Bol liya? Dabaiye', done: 'Ho gaya', thinking: 'Samajh rahe hain…',
     q: { principal: 'Loan kitne ka hai?', months: 'Kitne mahine EMI deni hai?', emi: 'Har mahine kitni EMI deni hai?', rate: 'Agent ne kitna byaaj bataya?', type: 'Byaaj kis par lagega?', fee: 'Koi fees ya charge bhi hai?' },
@@ -59,7 +86,7 @@ export const TEXT = {
     speak: 'Bolkar bataiye', speakLive: 'Sun rahe hain, bolkar dabaiye', speakAgain: 'Phir se boliye',
     enterNumber: 'Number likhiye ya boliye.', oddNumber: 'Yeh number sahi nahi lagta.',
     units: ['crore', 'lakh', 'hazaar'], rupees: (n) => `${n} rupaye`, monthsUnit: 'mahine', months: (n) => `${n} mahine`, years: (n) => `${n} saal`,
-    reviewTitle: 'Agent ne yahi kaha tha?', reviewLead: 'Kuch galat ho to use dabakar badaliye.', exampleTitle: 'Maan lijiye agent ne yeh kaha', exampleLead: 'Yeh sirf ek example hai.',
+    reviewTitle: 'Agent ne yahi kaha tha?', reviewLead: 'Kuch galat ho to use dabakar badaliye.', exampleLead: 'Yeh sirf ek example hai.',
     weWork: 'Hum nikaalenge', notTold: 'Nahi bataya', change: 'Badalne ke liye dabaiye', see: 'Asli rate dekhiye', again: 'Phir se dekhiye',
     alsoHeard: (list) => `Yeh bhi suna, par hisaab mein nahi joda: ${list}`, youSaid: (t) => `Aapne kaha: “${t}”`,
     needTitle: 'Agent se ek baat poochhni hogi', needBody: (q) => `“${q}” Iska jawaab mile, to yahan bhar dijiye.`,
@@ -74,17 +101,39 @@ export const TEXT = {
     why: 'Reducing mein byaaj sirf bachi hui rakam par lagta hai. Isliye bola gaya % nahi, asli rate milaiye.', fair: 'Samjhane ke liye example. Rakam, samay aur fees dono mein barabar rakhi hai.',
     before: 'Sign karne se pehle yeh poochhiye', asks: ['KFS dikhaiye. Usmein APR kitna likha hai?', 'Fees aur insurance kaatkar haath mein kitna milega?', 'Loan jaldi chukaun, to kitna charge lagega?'],
     another: 'Doosra loan dekhiye', edit: 'Number badaliye', isExample: 'Yeh example hai.', noAdvice: 'Yeh sirf hisaab hai, loan lene ya na lene ki salaah nahi.',
+    photo: 'Photo ya PDF', playTitle: 'Abhi koi offer nahi hai?', playLead: 'Ek agent ki baat suniye aur asli rate pakdiye.', playGo: 'Agent ko suniye',
+    flatTitle: '“Flat” rate kyun dhokha deta hai', flatBody: 'Flat mein aakhri EMI tak poore loan par byaaj lagta hai, us paise par bhi jo aap lauta chuke hain.', agentSays: 'Agent bole', timeToPay: 'Kitne samay mein', reallyIs: 'Asal mein',
+    howTitle: 'Yeh kaise kaam karta hai', how: ['Offer boliye, uski photo dikhaiye ya likhiye.', 'Dekh lijiye ki humne number sahi samjhe.', 'Asli rate dekhiye, aur agent se kya poochhna hai, suniye.'],
+    trust: 'AI sirf sunta aur padhta hai. Hisaab hamara code karta hai, RBI ke Key Facts Statement wale tareeke se. Na login, na aapki awaaz ya kaagaz save hota hai.', source: 'Code dekhiye', chooseLanguage: 'Apni bhasha chuniye',
+    round: (n, of) => `Agent ${n} / ${of}`, gameTitle: 'Asli saalana rate kitna hai?', hearPitch: 'Agent ko suniye', hearAgain: 'Phir se suniye', gameNote: 'Yeh banaya hua offer hai, awaaz computer ki hai.',
+    pitches: ['Ek lakh rupaye le jaiye, sir! Byaaj sirf 12 percent flat, do saal ki aasaan EMI. Bas 2,500 rupaye ki chhoti si processing fee.', 'Yeh phone 18,000 rupaye ka hai. No cost EMI hai! Bas 3,000 rupaye mahina, 6 mahine tak. Processing charge sirf 1,100 rupaye.', 'Loan ek lakh rupaye ka hai, do saal ke liye. Byaaj 16 percent, reducing. Koi processing fee nahi, aur KFS mein APR yahin likha hai.'],
+    gameRight: 'Pakad liya!', gameWrong: 'Yahin log phanste hain.',
+    gameWhy: ['Byaaj aakhir tak poore ek lakh par laga, aur fees bhi judi. Isliye 12% asal mein dugna nikla.', 'Byaaj ka naam nahi liya, par 1,100 rupaye ka charge chhah mahine ke loan par bhaari byaaj jaisa hi hai.', 'Yeh agent sach bola. 16% sunne mein zyada hai, par yeh pehle wale 12% se sasta hai.'],
+    gameNext: 'Agla agent', gameEnd: (n, of) => `Aapne ${of} mein se ${n} pakde`, gameEndLead: 'Bola gaya % nahi, asli rate dekhiye. Ab apna offer jaanchiye.', gameOwn: 'Apna offer jaanchiye',
+    photoTitle: 'Offer ka kaagaz dikhaiye', photoLead: 'Loan ka kaagaz, EMI card, dukaan ka board ya WhatsApp ka screenshot. PDF bhi chalega.', takePhoto: 'Photo kheenchiye', chooseFile: 'Photo ya PDF chuniye', trySample: 'Sample kaagaz aazmaiye', photoPrivacy: 'Kaagaz Sarvam AI padhta hai, hum use save nahi karte. Ho sake to naam aur account number dhak dijiye.', reading: 'Kaagaz padh rahe hain…',
+    paperTitle: 'Kaagaz mein yahi likha hai?', paperFees: (list) => `Fees mein joda: ${list}`, processing: 'Processing fee', insurance: 'Insurance', otherFees: 'Doosre charge',
+    termsTitle: 'Chhote aksharon mein yeh bhi likha hai', foreclosure: 'Loan jaldi chukane par', lateFee: 'EMI der se dene par',
+    signsTitle: 'Agent ki in baaton par rukiye', signs: { paper: ['Kaagaz dene se taal raha hai', 'Likha hua KFS dekhe bina sign mat kijiye.'], hurry: ['Jaldi karwa raha hai', 'KFS milne ke baad sochne ka samay milta hai. Wo maangiye.'], upfront: ['Loan se pehle paise maang raha hai', 'Yeh thagi ka aam tareeka hai. Paise bhej chuke hain, to 1930 par phone kijiye.'], forced: ['Insurance ya kuch aur zabardasti de raha hai', 'Poochhiye: iske bina loan ka APR kitna hai?'], free: ['“Free” ya “no cost” bol raha hai', 'Poochhiye: cash mein lene par kitni chhoot milegi?'], vague: ['Chhota-mota charge bola, rakam nahi batayi', 'Har charge ki rakam likhwaiye.'], sure: ['Bina jaanch ke loan pakka bol raha hai', 'Dekhiye ki company RBI ki list mein hai ya nahi.'] },
+    letPhoneAsk: 'Phone se puchhwaiye', challenge: (told, real) => `Aapne ${told}% bola, par mere hisaab se asli saalana rate ${real}% hai. KFS mein APR dikhaiye.`,
+    share: 'Ghar walon ko bhejiye', shareText: (rate, extra) => `Is loan ka asli saalana rate ${rate}% hai. Loan ke upar ${extra} dene honge. Khud dekhiye:`, copied: 'Link copy ho gaya', shared: 'Kisi ne aapko yeh offer bheja hai.',
+    compareOffer: 'Doosre offer se milaiye', comparing: (rate, extra) => `Pehla offer: asli rate ${rate}%, ${extra} zyada. Ab doosra bataiye.`, twoOffers: 'Aapke do offer', firstOffer: 'Pehla offer', secondOffer: 'Yeh offer', lowerRate: 'Asli rate kam',
+    voice: {
+      told: (x) => `Agent ne ${x} percent bola.`, but: (x) => `Par asli saalana rate ${x} percent hai.`, real: (x) => `Asli saalana rate ${x} percent hai.`,
+      honest: (x) => `Rate sahi bataya gaya hai, ${x} percent.`, extra: (x) => `Loan ke upar aapko ${x} rupaye dene honge.`, none: 'In numbers mein koi alag kharcha nahi hai.',
+      fee: 'Fees nahi batayi gayi. Fees nikli, to asli rate aur badhega.', ask: 'Sign karne se pehle KFS maangiye, aur usmein APR dekhiye.',
+    },
     fail: {
+      'no-offer': 'Ismein loan ke number nahi mile. Poora kaagaz seedha aur saaf dikhaiye.', 'bad-file': 'Sirf photo ya PDF chalega, 4 MB tak.',
       unclear: 'Theek se sunai nahi diya. Phone paas rakhkar phir boliye.', busy: 'Abhi bahut log poochh rahe hain. Ek minute baad phir boliye.', limit: 'Aaj ki bolne ki limit poori ho gayi. Likhkar ab bhi dekh sakte hain.', 'too-long': 'Baat lambi ho gayi. Thoda chhota boliye.',
       mic: 'Mic band hai. Browser mein mic ki ijaazat dijiye, ya likhkar bataiye.', net: 'Internet nahi chal raha. Phir koshish kijiye.', other: 'Abhi kuch gadbad hai. Thodi der baad phir koshish kijiye.',
     },
   },
   en: {
     name: 'Asli Rate', back: 'Go back', language: 'Language',
-    homeTitle: 'Is the rate they told you the real one?',
-    homeLead: 'Tell us about the loan or EMI in your own words. We will ask for anything you miss.',
+    homeTitle: 'They said 12%. What will it really cost?',
+    homeLead: 'Tell us the loan or EMI offer in your own language. See the real rate and the full extra cost before you sign.',
     tap: 'Tap and speak', micLabel: 'Tap and tell us about the loan', example: 'Like: “The phone is 18~thousand, 3~thousand a~month for 6~months.”',
-    type: 'Type it instead', showExample: 'See an example',
+    type: 'Type it instead',
     listening: 'Listening…', sayWhat: 'Say as much as you remember:', say: ['Loan amount', 'EMI or interest', 'How many months', 'Fees or charges'],
     finish: 'Finished? Tap here', done: 'Finished', thinking: 'Working it out…',
     q: { principal: 'How much is the loan?', months: 'How many months will you pay?', emi: 'How much is the EMI each month?', rate: 'What interest rate did they tell you?', type: 'What is the interest charged on?', fee: 'Any fees or charges?' },
@@ -97,7 +146,7 @@ export const TEXT = {
     speak: 'Say it', speakLive: 'Listening, tap when done', speakAgain: 'Say it again',
     enterNumber: 'Type or say a number.', oddNumber: 'That number doesn’t look right.',
     units: ['crore', 'lakh', 'thousand'], rupees: (n) => `${n} rupees`, monthsUnit: 'months', months: (n) => `${n} month${n === 1 ? '' : 's'}`, years: (n) => `${n} year${n === 1 ? '' : 's'}`,
-    reviewTitle: 'Is this what they told you?', reviewLead: 'Tap anything that is wrong to change it.', exampleTitle: 'Say an agent told you this', exampleLead: 'This is only an example.',
+    reviewTitle: 'Is this what they told you?', reviewLead: 'Tap anything that is wrong to change it.', exampleLead: 'This is only an example.',
     weWork: 'We’ll work it out', notTold: 'Not told', change: 'Tap to change', see: 'See the real rate', again: 'Check again',
     alsoHeard: (list) => `We also heard this but did not count it: ${list}`, youSaid: (t) => `You said: “${t}”`,
     needTitle: 'Ask the agent one thing', needBody: (q) => `“${q}” When you have the answer, add it here.`,
@@ -112,10 +161,41 @@ export const TEXT = {
     why: 'With reducing, you pay interest only on what you still owe. So compare real rates, not the % you are told.', fair: 'An example to explain. Amount, time and fees are the same in both.',
     before: 'Ask this before you sign', asks: ['Show me the KFS. What APR does it say?', 'How much will I receive after fees and insurance?', 'What is the charge if I repay early?'],
     another: 'Check another loan', edit: 'Change the numbers', isExample: 'This is an example.', noAdvice: 'This only shows the cost. It is not advice to take or refuse a loan.',
+    photo: 'Photo or PDF', playTitle: 'No offer in hand?', playLead: 'Hear an agent’s pitch and catch the real rate.', playGo: 'Hear the agent',
+    flatTitle: 'Why a “flat” rate fools people', flatBody: 'With flat, you pay interest on the whole loan until the last EMI, even on money you have already paid back.', agentSays: 'Agent says', timeToPay: 'Time to repay', reallyIs: 'It is really',
+    howTitle: 'How it works', how: ['Say the offer, show its photo or type it.', 'Check that we got the numbers right.', 'See the real rate, and hear what to ask the agent.'],
+    trust: 'AI only listens and reads. Our own code does the maths, the way RBI’s Key Facts Statement does. No login, and we don’t save your voice or papers.', source: 'See the code', chooseLanguage: 'Choose your language',
+    round: (n, of) => `Agent ${n} of ${of}`, gameTitle: 'What is the real yearly rate?', hearPitch: 'Hear the agent', hearAgain: 'Hear it again', gameNote: 'This offer is made up and the voice is a computer’s.',
+    pitches: ['Take one lakh rupees today, sir! Only 12 percent interest, flat. Easy EMIs for two years. Just a small processing fee of 2,500 rupees.', 'This phone is 18,000 rupees. It’s on no cost EMI! Just 3,000 rupees a month for 6 months. The processing charge is only 1,100 rupees.', 'The loan is one lakh rupees, for two years. The interest is 16 percent, reducing. There is no processing fee, and the APR is written right here in the KFS.'],
+    gameRight: 'You caught it!', gameWrong: 'This is where people get caught.',
+    gameWhy: ['Interest was charged on the full one lakh to the very end, and there was a fee too. So 12% was really about double.', 'Nobody said “interest”, but a 1,100 rupee charge on a six-month loan works just like a high interest rate.', 'This agent was honest. 16% sounds higher, but it costs less than the first agent’s 12%.'],
+    gameNext: 'Next agent', gameEnd: (n, of) => `You caught ${n} of ${of}`, gameEndLead: 'Look at the real rate, not the % you are told. Now check your own offer.', gameOwn: 'Check my own offer',
+    photoTitle: 'Show us the offer', photoLead: 'A loan sheet, an EMI card, a shop board or a WhatsApp screenshot. A PDF works too.', takePhoto: 'Take a photo', chooseFile: 'Choose a photo or PDF', trySample: 'Try a sample sheet', photoPrivacy: 'Sarvam AI reads the paper. We don’t save it. Cover the name and account number if you can.', reading: 'Reading the paper…',
+    paperTitle: 'Is this what the paper says?', paperFees: (list) => `Counted as fees: ${list}`, processing: 'Processing fee', insurance: 'Insurance', otherFees: 'Other charges',
+    termsTitle: 'Also in the fine print', foreclosure: 'If you repay early', lateFee: 'If an EMI is late',
+    signsTitle: 'Slow down: what the agent said', signs: { paper: ['Avoiding giving you papers', 'Don’t sign until you have seen a written KFS.'], hurry: ['Rushing you', 'A KFS gives you time to think it over. Ask for it.'], upfront: ['Asking for money before the loan', 'This is a common fraud. If you have already paid, call 1930.'], forced: ['Forcing insurance or something else on you', 'Ask: what is the APR without it?'], free: ['Calling it “free” or “no cost”', 'Ask: what discount do I get if I pay cash?'], vague: ['Mentioned small charges, but no amount', 'Get every charge in writing, with the amount.'], sure: ['Promising a loan without any checks', 'Check that the company is on RBI’s list.'] },
+    letPhoneAsk: 'Let the phone ask', challenge: (told, real) => `You said ${told}%, but by my maths the real yearly rate is ${real}%. Please show me the APR in the KFS.`,
+    share: 'Send to family', shareText: (rate, extra) => `The real yearly rate on this loan is ${rate}%. It costs ${extra} on top of the loan. See for yourself:`, copied: 'Link copied', shared: 'Someone sent you this offer.',
+    compareOffer: 'Compare another offer', comparing: (rate, extra) => `First offer: real rate ${rate}%, ${extra} extra. Now tell us the second one.`, twoOffers: 'Your two offers', firstOffer: 'First offer', secondOffer: 'This offer', lowerRate: 'Lower real rate',
+    voice: {
+      told: (x) => `The agent said ${x} percent.`, but: (x) => `But the real yearly rate is ${x} percent.`, real: (x) => `The real yearly rate is ${x} percent.`,
+      honest: (x) => `They told you the right rate, ${x} percent.`, extra: (x) => `You pay ${x} rupees on top of the loan.`, none: 'There is no extra cost in these numbers.',
+      fee: 'No fee was mentioned. If there is one, the real rate is higher.', ask: 'Before you sign, ask for the KFS, and check the APR in it.',
+    },
     fail: {
+      'no-offer': 'We couldn’t find loan numbers in it. Show the whole paper, straight and clear.', 'bad-file': 'Only a photo or PDF works, up to 4 MB.',
       unclear: 'We couldn’t hear that clearly. Hold the phone closer and try again.', busy: 'Too many people are asking right now. Try again in a minute.', limit: 'Voice has reached its limit for today. You can still type.', 'too-long': 'That was too long. Try a shorter version.',
       mic: 'The microphone is off. Allow it in your browser, or type instead.', net: 'You seem to be offline. Try again.', other: 'Something went wrong. Try again in a little while.',
     },
   },
 };
 for (const t of Object.values(TEXT)) t.example = t.example.replaceAll('~', '\u00a0'); // ~ keeps "18 हज़ार" on one line
+
+// A translated file holds plain text with {0}, {1} where English has a function. Turn it back into the same shape.
+export function fill(data, like = TEXT.en) {
+  if (typeof like === 'function') return (...args) => data.replace(/\{(\d)\}/g, (_, i) => args[i]);
+  if (typeof like === 'string') return data;
+  if (Array.isArray(like)) return like.map((v, i) => fill(data[i], v));
+  return Object.fromEntries(Object.entries(like).map(([k, v]) => [k, fill(data[k], v)]));
+}
+export const loadText = async (code) => (TEXT[code] ??= fill((await import(`./lang/${code}.js`)).default));

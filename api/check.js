@@ -1,5 +1,6 @@
 import { limited } from '../lib/limit.js';
-import { fail, sarvam } from '../lib/sarvam.js';
+import { chat, fail, sarvam } from '../lib/sarvam.js';
+import { signs } from '../lib/signs.js';
 import { FITS, answersFor, interpret, spokenNumbers } from '../public/loan.js';
 
 const FIELDS = ['principal', 'rate', 'months', 'fee', 'emi'];
@@ -16,23 +17,33 @@ const SCHEMA = {
   properties: Object.fromEntries(FIELDS.map((k) => [k, { type: ['number', 'null'] }])),
 };
 
-async function listen(audio) {
+async function listen(audio, mode) {
   const type = audio.type.split(';')[0];
   const form = new FormData();
   form.set('file', new Blob([audio], { type }), `offer.${type.split('/')[1]}`);
   form.set('model', 'saaras:v4');
-  form.set('mode', 'transcribe');
+  form.set('mode', mode);
   form.set('language_code', 'unknown');
-  return (await sarvam('/speech-to-text', form)).transcript?.trim() ?? '';
+  const r = await sarvam('/speech-to-text', form);
+  return { text: r.transcript?.trim() ?? '', language: r.language_code };
+}
+
+// `heard` is what the person said, in their language. `text` is what we read numbers from: our number reader
+// knows Hindi and English, so for every other language Saaras also translates the same recording to English.
+async function understand(audio, lang) {
+  const own = ['hi', 'hinglish', 'en'].includes(lang);
+  const [said, english] = await Promise.all([listen(audio, 'transcribe'), own ? null : listen(audio, 'translate')]);
+  if (own && (!said.language || /^(hi|en)-/.test(said.language))) return { heard: said.text, text: said.text };
+  return { heard: said.text, text: (english ?? await listen(audio, 'translate')).text };
 }
 
 async function extract(transcript, numbers) {
   const list = numbers.map(({ n, unit }) => (unit === 'rate' ? `${n}%` : unit === 'year' ? `${n * 12} months` : unit === 'month' && n < 100 ? `${n} months` : n));
-  const ask = async () => JSON.parse((await sarvam('/v2/chat/completions', {
-    model: 'sarvam-105b', reasoning_effort: null, temperature: 0, max_tokens: 300,
+  const ask = async () => JSON.parse(await chat({
+    temperature: 0, max_tokens: 300,
     messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: `Offer: ${transcript}\nNumbers: ${list.join(' | ')}` }],
     response_format: { type: 'json_schema', json_schema: { name: 'loan', strict: true, schema: SCHEMA } },
-  })).choices[0].message.content);
+  }));
   // One retry for a blank or cut-off reply; API errors go straight to the user.
   try { return await ask(); } catch (e) { if (!(e instanceof SyntaxError)) throw e; return ask(); }
 }
@@ -45,15 +56,17 @@ export async function POST(request) {
     if (audio.size > 4_000_000) return fail(413, 'too-long');
     const wait = limited(request);
     if (wait) return fail(429, wait);
-    const transcript = await listen(audio);
+    const { heard, text } = await understand(audio, form.get('lang'));
     if (field) { // reply to a single question: no AI needed to sort one number
-      const options = Object.hasOwn(FITS, field) ? answersFor(field, transcript) : [];
-      return options.length ? Response.json({ transcript, options }) : fail(422, 'unclear');
+      const options = Object.hasOwn(FITS, field) ? answersFor(field, text) : [];
+      return options.length ? Response.json({ transcript: heard, options }) : fail(422, 'unclear');
     }
     // Saaras can invent a word for silence; an offer always has a number in it.
-    const numbers = spokenNumbers(transcript);
+    const numbers = spokenNumbers(text);
     if (!numbers.length) return fail(422, 'unclear');
-    return Response.json({ transcript, ...interpret(transcript, await extract(transcript, numbers)) });
+    const [ai, warnings] = await Promise.all([extract(text, numbers),
+      signs(heard).catch((e) => { console.error('Prism:', e.message); return []; })]); // the rate matters more than the warnings
+    return Response.json({ transcript: heard, signs: warnings, ...interpret(text, ai) });
   } catch (e) {
     console.error(e.message); // never log the audio or transcript
     if (e.status === 400 || e.status === 422) return fail(422, 'unclear');

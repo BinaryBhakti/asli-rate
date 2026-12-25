@@ -1,19 +1,21 @@
 // Local development only. In production the host serves public/ and api/.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
 import { POST as check } from './api/check.js';
+import { POST as read } from './api/read.js';
 import { POST as speak } from './api/speak.js';
 
-const API = { '/api/check': check, '/api/speak': speak };
-
-const FILES = { '/': ['index.html', 'text/html'], '/loan.js': ['loan.js', 'text/javascript'], '/strings.js': ['strings.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+const API = { '/api/check': check, '/api/read': read, '/api/speak': speak };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 http.createServer(async (req, res) => {
-  if (req.method === 'POST' && Object.hasOwn(API, req.url)) {
-    const r = await API[req.url](new Request(`http://localhost${req.url}`, { method: 'POST', headers: req.headers, body: req, duplex: 'half' }));
+  const path = req.url === '/' ? '/index.html' : req.url.split('?')[0];
+  if (req.method === 'POST' && Object.hasOwn(API, path)) {
+    const r = await API[path](new Request(`http://localhost${path}`, { method: 'POST', headers: req.headers, body: req, duplex: 'half' }));
     res.writeHead(r.status, { 'Content-Type': r.headers.get('content-type') }).end(Buffer.from(await r.arrayBuffer()));
-  } else if (FILES[req.url]) {
-    const [name, type] = FILES[req.url];
-    res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` }).end(await readFile(new URL(`public/${name}`, import.meta.url)));
-  } else res.writeHead(404).end();
-}).listen(3000, '127.0.0.1', () => console.log('http://localhost:3000'));
+    return;
+  }
+  const file = /^(\/[\w-]+)+\.\w+$/.test(path) && TYPE[extname(path)] && await readFile(new URL(`public${path}`, import.meta.url)).catch(() => null);
+  if (file) res.writeHead(200, { 'Content-Type': TYPE[extname(path)] }).end(file); else res.writeHead(404).end();
+}).listen(process.env.PORT || 3000, '127.0.0.1', () => console.log(`http://localhost:${process.env.PORT || 3000}`));

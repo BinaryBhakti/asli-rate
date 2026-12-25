@@ -7,4 +7,6 @@ server.js
 *.ogg
 *.m4a
 *.mp3
+!public/audio/*.mp3
 *.wav
+scripts

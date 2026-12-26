@@ -218,3 +218,4 @@ textarea { width: 100%; margin-top: 1.5rem; padding: 1rem 1.25rem; border: 0; bo
 .lines { width: 100%; margin: 1rem 0 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
 .lines li { max-width: 85%; padding: .7rem 1rem .5rem; border-radius: 1.125rem; background: var(--paper); justify-self: start; } .lines .mine { justify-self: end; background: var(--ink); color: #fff; }
 .lines strong { display: block; font-size: .9375rem; }
+.call .big { position: sticky; bottom: 0; margin-top: 1rem; padding: .75rem 0; background: var(--bg); } .lines li { scroll-margin-bottom: 7rem; }

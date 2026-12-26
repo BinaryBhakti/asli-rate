@@ -242,7 +242,7 @@ function home() {
   }), canvas, middle);
   mic.setAttribute('aria-label', T.micLabel);
   const say = el('ul', { className: 'say', hidden: true }, T.say.map((t) => el('li', {}, t)));
-  const links = el('div', { className: 'ways' }, button('talk', call, icon('phone'), el('span', {}, T.callGo)), button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', voiceNote, icon('sound'), el('span', {}, T.noteGo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
+  const links = el('div', { className: 'ways' }, Object.assign(button('talk', call, icon('phone'), el('span', {}, T.callGo)), { id: 'callgo', hidden: !canCall }), button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', voiceNote, icon('sound'), el('span', {}, T.noteGo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
   const play = el('section', { className: 'play' }, el('div', {}, el('h2', {}, T.playTitle), el('p', {}, T.playLead)),
     el('div', {}, button('cta', () => { caught = 0; game(0); }, icon('sound'), T.playGo), button('link', bargain, T.bargainGo)));
   const how = el('section', { className: 'how' }, el('h2', {}, T.howTitle), el('ol', {}, T.how.map((t) => el('li', {}, t))),
@@ -371,7 +371,7 @@ function bargained(wins, start, now) {
 }
 
 // ---- a live call ----
-let hangUp;
+let hangUp, canCall = false;
 const ways = () => el('div', { className: 'links' }, button('link', photo, T.photo), button('link', () => { reset(); trail = [home]; next(); }, T.type));
 function call() {
   const title = el('h1', {}, T.callTitle), lead = el('p', { className: 'lead' }, T.callLead), canvas = el('canvas', {}), middle = el('span', {}, icon('phone'));
@@ -386,9 +386,8 @@ function call() {
     hangUp = startCall(lang, {
       live() { const from = Date.now(); mic.className = 'mic'; timer = setInterval(() => { const s = Math.floor((Date.now() - from) / 1000); clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500); say(T.callListen); },
       level(v, speaking) { say(speaking ? T.callSpeaks : T.callListen); rosette(canvas, '#1d1038', Math.min(1, v * 5)); },
-      text(role, words) {
-        const mine = role === 'user';
-        lines.append(el('li', { className: mine ? 'mine' : '' }, el('strong', {}, mine ? T.callYou : T.name), ' ', words));
+      text(said) {
+        lines.replaceChildren(...said.map(({ role, words }) => el('li', { className: role === 'user' ? 'mine' : '' }, el('strong', {}, role === 'user' ? T.callYou : T.name), ' ', words)));
         lines.lastChild.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
       },
       end(problem) {
@@ -779,4 +778,5 @@ function start() {
   if (o) { offer = o; shared = true; result(); }
 }
 addEventListener('hashchange', start);
+fetch('/api/call').then((r) => r.json()).then((d) => { canCall = d.on; document.getElementById('callgo')?.toggleAttribute('hidden', !canCall); }).catch(() => {});
 useLanguage(lang).catch(() => { lang = 'en'; T = TEXT.en; }).then(start);

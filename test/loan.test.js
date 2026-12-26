@@ -97,3 +97,33 @@ test('a higher reducing rate can cost less than a lower flat one', () => {
   assert.equal(compare({ principal: 18000, rate: 0, emi: 3000, months: 6, fee: 1100 }), null);
   assert.equal(compare({ principal: 1e5, rate: 12, type: 'reducing', months: 6, fee: 20000 }), null); // the fee is the problem, not the rate
 });
+
+test('years and months said together are one length', () => {
+  for (const s of ['एक साल छह महीने', '1 साल 6 महीने', '1 साल, 6 महीने', 'एक साल और छह महीने', 'one year and six months']) {
+    assert.deepEqual(answersFor('months', s), [18], s);
+    assert.deepEqual(spokenNumbers(s).map((x) => [x.n, x.unit]), [[18, 'month']], s);
+  }
+  assert.deepEqual(answersFor('months', '1 साल या 6 महीने'), [6, 12]); // two choices, not a sum
+  assert.deepEqual(answersFor('months', '1 year or 18 months'), [18, 12]);
+  assert.deepEqual(spokenNumbers('2 साल, 3000 महीने').map((x) => x.n), [2, 3000]); // an EMI
+  assert.deepEqual(interpret('1 लाख, 12% flat, एक साल छह महीने', { ...none, principal: 1e5, rate: 12, months: 12 }).ask.months, [18]);
+});
+
+test('spoken insurance is part of the cost', () => {
+  const said = '1 लाख का लोन, 12% फ्लैट, 2 साल, प्रोसेसिंग फीस 2500, इंश्योरेंस 1500', ai = { ...none, principal: 1e5, rate: 12, months: 24 };
+  const both = interpret(said, { ...ai, fee: 2500, insurance: 1500 });
+  assert.equal(both.offer.fee, 4000); assert.deepEqual(both.fees, { processing: 2500, insurance: 1500 });
+  assert.deepEqual(both.ask, {}); assert.deepEqual(both.alsoHeard, []); assert.ok(!('insurance' in both.offer));
+  // The same number under both names counts once.
+  const only = interpret('1 लाख, 12% फ्लैट, 2 साल, बीमा 1500', { ...ai, fee: 1500, insurance: 1500 });
+  assert.equal(only.offer.fee, 1500); assert.deepEqual(only.fees, { insurance: 1500 });
+  // Not said, or invented: not counted.
+  assert.equal(interpret(said, { ...ai, fee: 2500, insurance: 9999 }).offer.fee, 2500);
+  assert.equal(interpret('1 लाख, 12% flat, 2 साल, 1500', { ...ai, insurance: 1500 }).offer.fee, null);
+  // A corrected amount is asked, as totals.
+  const twice = interpret('1 लाख, 12% flat, 2 साल, फीस 2500, insurance 1500 नहीं 2000', { ...ai, fee: 2500, insurance: 2000 });
+  assert.deepEqual(twice.ask, { fee: [4000, 4500] }); assert.equal(twice.offer.fee, null); assert.equal(twice.fees, undefined);
+  // Answering the fee question by voice.
+  assert.equal(answersFor('fee', 'प्रोसेसिंग फीस 2500 और इंश्योरेंस 1500')[0], 4000);
+  assert.equal(answersFor('fee', 'insurance 1500 रुपये, नहीं 2000')[0], 2000);
+});

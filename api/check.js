@@ -4,12 +4,12 @@ import { chat, fail } from '../lib/sarvam.js';
 import { signs } from '../lib/signs.js';
 import { FITS, answersFor, interpret, spokenNumbers } from '../public/loan.js';
 
-const FIELDS = ['principal', 'rate', 'months', 'fee', 'emi'];
+const FIELDS = ['principal', 'rate', 'months', 'fee', 'insurance', 'emi'];
 const PROMPT = `You get a spoken Indian loan offer and the list of numbers in it, already converted. Say which number is which, as JSON.
 principal = loan amount, or the price of the thing being bought (phone, bike).
 rate = yearly interest percent; "no cost EMI" means 0.
 months = total months. If years and months are both given, add them.
-fee = upfront processing or file charge. emi = monthly instalment.
+fee = upfront processing or file charge. insurance = one-time insurance charge, never a monthly one. emi = monthly instalment.
 Copy values from the list exactly. Use null for anything not said. Never calculate an EMI and never guess.
 If the speaker corrects themselves, use the later value.`;
 

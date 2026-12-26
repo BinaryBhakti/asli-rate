@@ -131,7 +131,11 @@ export function spokenNumbers(text, answer = false) {
     // "one hundred sixty seven": the last part has no scale of its own.
     const tail = last === 100 && !/^\d/.test(t[i] ?? '') && read(i, true);
     if (tail && tail.scale === 1 && tail.n < 100 && !Object.hasOwn(UNIT, t[tail.end] ?? '')) { a.n += tail.n; i = tail.end; }
-    const unit = Object.hasOwn(UNIT, t[i] ?? '') ? UNIT[t[i++]] : undefined;
+    let unit = Object.hasOwn(UNIT, t[i] ?? '') ? UNIT[t[i++]] : undefined;
+    if (unit === 'year') { // "एक साल छह महीने" is one length: 18 months
+      const more = read([',', 'और', 'and'].includes(t[i]) ? i + 1 : i, true);
+      if (more?.n < 12 && UNIT[t[more.end]] === 'month') { a.n = a.n * 12 + more.n; unit = 'month'; i = more.end + 1; }
+    }
     out.push({ n: Math.round(a.n * 100) / 100, unit, near: gapIsFiller });
     gapIsFiller = true;
   }
@@ -140,10 +144,13 @@ export function spokenNumbers(text, answer = false) {
 
 const FEE_WORD = /(?<![\p{L}\p{M}])(फीस?|चार्ज|प्रोसेसिंग|खर्चा?|fees?|charges?|processing)(?![\p{L}\p{M}])/u;
 
+const INSURANCE = /बीमा|इ(?:ं|न्)श्?यो?रें?स|insurance/u;
+
 export const FITS = {
   principal: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
   emi: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
   fee: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
+  insurance: (s) => s.unit !== 'rate' && s.unit !== 'year' && [s.n],
   rate: (s) => (s.unit === 'rate' || !s.unit) && [s.n],
   months: (s) => s.unit !== 'rate' && [s.unit === 'year' ? s.n * 12 : s.n],
 };
@@ -151,6 +158,8 @@ export const FITS = {
 // Values that could answer one question, latest first.
 export function answersFor(field, transcript) {
   const all = spokenNumbers(transcript, true).flatMap((s) => FITS[field](s) || []);
+  // "Fee 2,500 and insurance 1,500": the question asks for the total. A correction ("no, 2,000") is not added.
+  if (field === 'fee' && all.length > 1 && INSURANCE.test(plain(transcript)) && !plain(transcript).match(TOKEN).some((w) => FILLER.has(w))) all.push(all.reduce((a, b) => a + b));
   return [...new Set(all.reverse())];
 }
 
@@ -158,7 +167,7 @@ export function answersFor(field, transcript) {
 export function interpret(transcript, ai) {
   const text = plain(transcript);
   const said = spokenNumbers(transcript);
-  const offer = { principal: null, rate: null, months: null, fee: null, emi: null };
+  const offer = { principal: null, rate: null, months: null, insurance: null, fee: null, emi: null };
   const usedBy = new Map();
   const ask = {};
 
@@ -166,11 +175,8 @@ export function interpret(transcript, ai) {
     const v = ai[k];
     if (typeof v !== 'number') continue;
     if (k === 'fee' && !FEE_WORD.test(text)) continue; // the AI likes to file a second EMI under "fee"
-    let hits = said.filter((s) => (FITS[k](s) || []).includes(v));
-    if (k === 'months' && !hits.length) {
-      const y = said.find((s) => s.unit === 'year'), m = said.find((s) => s.unit === 'month' && s.n < 12);
-      if (y && m && y.n * 12 + m.n === v) hits = [y, m];
-    }
+    if (k === 'insurance' && !INSURANCE.test(text)) continue;
+    const hits = said.filter((s) => (FITS[k](s) || []).includes(v));
     const free = hits.filter((s) => !usedBy.has(s));
     const noCost = k === 'rate' && v === 0 && /no[ -]?cost|नो[ -]?कॉस्ट|zero|जीरो|बिना ब्याज/.test(text);
     if (!free.length && !noCost) continue; // invented, or the same spoken number used twice
@@ -188,10 +194,20 @@ export function interpret(transcript, ai) {
     if (k && offer[k] != null) (ask[k] ??= [offer[k]]).push(value(s));
     else rest.push(s);
   });
+  // Insurance is paid with the fee, so it counts as one. Shown separately only when both amounts are certain.
+  const { insurance } = offer, processing = offer.fee;
+  let fees;
+  delete offer.insurance;
+  if (insurance != null) {
+    offer.fee = (processing ?? 0) + insurance;
+    if (ask.fee || ask.insurance) ask.fee = [...new Set((ask.fee ?? [processing ?? 0]).flatMap((f) => (ask.insurance ?? [insurance]).map((n) => f + n)))];
+    else fees = { ...(processing != null && { processing }), insurance };
+    delete ask.insurance;
+  }
   offer.type = /flat|फ्लैट|फलैट/.test(text) ? 'flat' : /reducing|diminishing|रिड्यूसिंग|रेड्यूसिंग|घटते/.test(text) ? 'reducing' : null;
   const options = (k) => rest.filter((s) => FITS[k](s)).map(value).filter((v) => k !== 'months' || v <= 480);
   for (const k of missing(offer)) ask[k] = k === 'type' ? ['flat', 'reducing'] : options(k);
   // Blank the double-valued fields last, so "14%, no, 16%" does not also ask for the EMI.
   for (const k in ask) if (offer[k] != null) { ask[k].sort((a, b) => a - b); offer[k] = null; }
-  return { offer, ask, alsoHeard: rest.filter((s) => !s.unit).map((s) => s.n) };
+  return { offer, ask, fees, alsoHeard: rest.filter((s) => !s.unit).map((s) => s.n) };
 }

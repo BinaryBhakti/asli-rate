@@ -235,7 +235,7 @@ function home() {
       title.textContent = live.textContent = T.thinking; lead.textContent = note.textContent = ''; say.hidden = true;
     },
     onFail(text) { home(); document.querySelector('.lead').textContent = live.textContent = text; },
-    onDone(d) { offer = d.offer; options = d.ask; heard = d.transcript; alsoHeard = d.alsoHeard; signs = d.signs; next(); },
+    onDone(d) { offer = d.offer; options = d.ask; heard = d.transcript; alsoHeard = d.alsoHeard; signs = d.signs; paper = d.fees ? { fees: d.fees, terms: {} } : null; next(); },
   }), canvas, middle);
   mic.setAttribute('aria-label', T.micLabel);
   const say = el('ul', { className: 'say', hidden: true }, T.say.map((t) => el('li', {}, t)));
@@ -488,7 +488,7 @@ function rows() {
 }
 
 function review() {
-  const title = el('h1', {}, paper ? T.paperTitle : T.reviewTitle);
+  const title = el('h1', {}, paper && !heard ? T.paperTitle : T.reviewTitle);
   const left = alsoHeard.filter((n) => !Object.values(offer).includes(n));
   screen('q', title, review, title,
     el('p', { className: 'lead' }, example ? T.exampleLead : T.reviewLead), rows(),

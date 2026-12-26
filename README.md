@@ -8,7 +8,7 @@ Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EM
 
 Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
 
-**[Watch the 34-second demo](docs/demo.mp4)** (made on 25 Dec, before the photo, game, bargaining and language features; sample offer in a computer voice).
+**[Watch the 90-second demo](docs/demo.mp4)** (recorded from the real app; sample offers, computer voices, sped up by 8%).
 
 ## What it does
 

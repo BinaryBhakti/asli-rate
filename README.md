@@ -8,7 +8,7 @@ Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EM
 
 Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
 
-**[Watch the 90-second demo](docs/demo.mp4)** (recorded from the real app; sample offers, computer voices, sped up by 8%).
+**[Watch the 90-second demo](docs/demo.mp4)** (recorded from the real app; sample offers, computer voices, sped up by 8%). Also in [Tamil](docs/demo-ta.mp4) and [Bengali](docs/demo-bn.mp4), dubbed by Sarvam Content Studio and not yet checked by native speakers.
 
 ## What it does
 
@@ -35,6 +35,7 @@ Built for the Sarvam Year-End Hackathon 2026, track **Save More Money**.
 | Token Factory (Gemma 4) | `gemma()` in `api/read.js`, `chat()` in `lib/sarvam.js` | A second, separate reader for photos, so a misread number is caught. Also steps in when 105B is busy |
 | Sarvam Prism | `lib/signs.js`, `understood()` in `api/bargain.js` | Yes/no checks for pressure lines, each with a probability |
 | Dictate | `api/promise.js` | Turns a spoken promise, with its "umm"s, into clean text for the message |
+| Content Studio (dubbing) | `scripts/dub.mjs` | Makes the Tamil and Bengali versions of the demo video |
 | Mayura | `translate()` in `api/read.js` | Puts the small print into the reader's language |
 
 ## How it works

@@ -23,8 +23,9 @@ const SCHEMA = {
 async function understand(audio, lang) {
   const own = ['hi', 'hinglish', 'en'].includes(lang);
   const [said, english] = await Promise.all([listen(audio, 'transcribe'), own ? null : listen(audio, 'translate')]);
-  if (own && (!said.language || /^(hi|en)-/.test(said.language))) return { heard: said.text, text: said.text };
-  return { heard: said.text, text: (english ?? await listen(audio, 'translate')).text };
+  const { text: heard, language } = said;
+  if (own && (!language || /^(hi|en)-/.test(language))) return { heard, language, text: heard };
+  return { heard, language, text: (english ?? await listen(audio, 'translate')).text };
 }
 
 async function extract(transcript, numbers) {
@@ -46,7 +47,7 @@ export async function POST(request) {
     if (bad) return fail(...bad);
     const wait = limited(request);
     if (wait) return fail(429, wait);
-    const { heard, text } = await understand(audio, form.get('lang'));
+    const { heard, text, language } = await understand(audio, form.get('lang'));
     if (field) { // reply to a single question: no AI needed to sort one number
       const options = Object.hasOwn(FITS, field) ? answersFor(field, text) : [];
       return options.length ? Response.json({ transcript: heard, options }) : fail(422, 'unclear');
@@ -56,7 +57,7 @@ export async function POST(request) {
     if (!numbers.length) return fail(422, 'unclear');
     const [ai, warnings] = await Promise.all([extract(text, numbers),
       signs(heard).catch((e) => { console.error('Prism:', e.message); return []; })]); // the rate matters more than the warnings
-    return Response.json({ transcript: heard, signs: warnings, ...interpret(text, ai) });
+    return Response.json({ transcript: heard, language, signs: warnings, ...interpret(text, ai) });
   } catch (e) {
     console.error(e.message); // never log the audio or transcript
     if (e.status === 400 || e.status === 422) return fail(422, 'unclear');

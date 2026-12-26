@@ -1,9 +1,9 @@
-// Dubs the demo video with Sarvam Content Studio: docs/demo.mp4 -> docs/demo-ta.mp4, docs/demo-bn.mp4
+// Dubs the demo video with Sarvam Content Studio: public/demo.mp4 -> public/demo-ta.mp4, public/demo-bn.mp4
 // node --env-file=.env.local scripts/dub.mjs ta bn        (costs ₹40 a minute for each language)
 // node --env-file=.env.local scripts/dub.mjs ta bn --job=ID     (collects a job that was already started)
 import { readFile, writeFile } from 'node:fs/promises';
 
-const video = new URL('../docs/demo.mp4', import.meta.url), args = process.argv.slice(2), langs = args.filter((a) => !a.startsWith('--'));
+const video = new URL('../public/demo.mp4', import.meta.url), args = process.argv.slice(2), langs = args.filter((a) => !a.startsWith('--'));
 async function api(path, body) {
   const res = await fetch(`https://api.sarvam.ai/dubbing/jobs${path}`, { method: body ? 'POST' : 'GET', headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
   if (!res.ok) throw new Error(`Sarvam returned ${res.status}: ${await res.text()}`);
@@ -28,7 +28,7 @@ for (const end = Date.now() + 30 * 60_000; Date.now() < end; await new Promise((
   if (files.length < langs.length || files.some((f) => f.status !== 'completed' && f.status !== 'failed')) continue;
   for (const f of files.filter((x) => x.status === 'completed')) {
     const lang = f.target_language.slice(0, 2);
-    await writeFile(new URL(`../docs/demo-${lang}.mp4`, import.meta.url), Buffer.from(await (await fetch(f.download_url)).arrayBuffer()));
+    await writeFile(new URL(`../public/demo-${lang}.mp4`, import.meta.url), Buffer.from(await (await fetch(f.download_url)).arrayBuffer()));
     console.log('saved', lang);
   }
   if (status === 'partial_failure' || files.some((f) => f.status === 'failed')) process.exitCode = 1;

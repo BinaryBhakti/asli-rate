@@ -127,3 +127,11 @@ test('spoken insurance is part of the cost', () => {
   assert.equal(answersFor('fee', 'प्रोसेसिंग फीस 2500 और इंश्योरेंस 1500')[0], 4000);
   assert.equal(answersFor('fee', 'insurance 1500 रुपये, नहीं 2000')[0], 2000);
 });
+
+test('"2-year loan" is 24 months, not 2', () => {
+  const months = (t) => spokenNumbers(t).map((s) => s.n * (s.unit === 'year' ? 12 : 1));
+  assert.deepEqual(months('Easy 2-year installments'), [24]); assert.deepEqual(months('a two-year loan'), [24]); assert.deepEqual(months('an 18-month plan'), [18]);
+  const text = 'Take ₹1 lakh, sir. Interest is only 12% flat. Easy 2-year installments. Just a small processing fee of ₹2500.';
+  const { offer, ask } = interpret(text, { principal: 100000, rate: 12, months: 24, fee: 2500, emi: null, insurance: null });
+  assert.deepEqual([offer.months, ask], [24, {}]);
+});

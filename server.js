@@ -2,14 +2,16 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
+import { POST as ask } from './api/ask.js';
 import { POST as bargain } from './api/bargain.js';
 import { POST as check } from './api/check.js';
+import { POST as dub } from './api/dub.js';
 import { POST as promise } from './api/promise.js';
 import { POST as read } from './api/read.js';
 import { POST as speak } from './api/speak.js';
 
-const API = { '/api/bargain': bargain, '/api/promise': promise, '/api/check': check, '/api/read': read, '/api/speak': speak };
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const API = { '/api/ask': ask, '/api/dub': dub, '/api/bargain': bargain, '/api/promise': promise, '/api/check': check, '/api/read': read, '/api/speak': speak };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 http.createServer(async (req, res) => {
   const path = req.url === '/' ? '/index.html' : req.url.split('?')[0];

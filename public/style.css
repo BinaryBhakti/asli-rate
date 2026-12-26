@@ -26,10 +26,10 @@ header { display: flex; align-items: center; min-height: 4rem; padding: .5rem 1.
 .choices .pick { background: rgb(255 184 28 / .28); font-size: 1.25rem; }
 .choices .pick[aria-pressed=true] { background: var(--ink); color: var(--note); }
 #back { width: 3rem; height: 3rem; margin-left: -.9rem; padding: 0; background: none; border: 0; color: inherit; cursor: pointer; }
-svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 main { flex: 1; width: 100%; max-width: 32rem; margin: 0 auto; padding: .5rem 1.5rem calc(2rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
 h1 { font-weight: 750; font-size: clamp(2.35rem, 10.5vw, 3.25rem); line-height: 1.14; font-stretch: 88%; text-wrap: balance; overflow-wrap: anywhere; outline: none; }
-@media (max-width: 340px) { h1 { font-size: 2rem; } } /* the longest Tamil word fits on one line */
+@media (max-width: 340px) { h1 { font-size: 2rem; } .rows strong { font-size: 1.1875rem; } } /* the longest Tamil word fits on one line */
 .lead { margin-top: .75rem; font-size: 1.25rem; max-width: 26rem; text-wrap: pretty; }
 button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
@@ -80,7 +80,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .how ol { margin: .75rem 0 1.25rem; padding: 0; list-style: none; counter-reset: step; }
 .how li { display: flex; gap: 1rem; padding: .9rem 0; border-top: 1px solid var(--rule); font-size: 1.25rem; counter-increment: step; }
 .how li::before { content: counter(step); font-weight: 800; }
-.how a { display: inline-block; padding: .75rem 0; font-weight: 650; color: inherit; text-underline-offset: .3em; }
+.how a { display: inline-block; margin-right: 1.5rem; padding: .75rem 0; font-weight: 650; color: inherit; text-underline-offset: .3em; }
 
 /* catch the agent */
 .round { font-weight: 650; }
@@ -183,7 +183,7 @@ section > .asks { margin-bottom: 0; }
   .home .play { grid-template-columns: 1fr auto; align-items: center; padding: 2.5rem 3rem; } .play .cta { width: auto; padding-inline: 2rem; } .play h2 { font-size: 2.25rem; }
   .home .flat { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; } .flat h2, .how h2 { font-size: 2.25rem; } .flat p { font-size: 1.25rem; } .lab { margin: 0; }
   .how ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; } .how p { max-width: 44rem; }
-  main.result { display: grid; grid-template-columns: 1.15fr 1fr; column-gap: 5rem; align-content: start; padding-top: 2rem; }
+  main.result { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto 1fr; column-gap: 5rem; align-content: start; padding-top: 2rem; }
   .result .reveal { margin: 0; padding: 0 0 2rem; } .reveal canvas { width: 34rem; height: 34rem; right: -9rem; top: -9rem; }
   .result .before { grid-column: 2; grid-row: 1 / 3; } .result .before section:first-child h2 { margin-top: 0; }
   .result .compare { grid-column: 1; } .result .compare h2 { margin-top: 1rem; }
@@ -202,3 +202,13 @@ textarea { width: 100%; margin-top: 1.5rem; padding: 1rem 1.25rem; border: 0; bo
 .rights details { border-top: 1px solid var(--rule); } .rights h2 + details { margin-top: .75rem; }
 .rights summary { min-height: 3.25rem; padding: .85rem 0; font-size: 1.25rem; font-weight: 650; cursor: pointer; }
 .rights a { display: inline-block; padding: .75rem 0 1rem; color: var(--note); font-weight: 650; text-underline-offset: .3em; }
+
+/* what if */
+.what .talk { border-color: var(--note); color: var(--note); } .what .talk.live { background: var(--note); color: var(--ink); } .what .talk:disabled { opacity: .7; }
+.typed { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.typed input { flex: 1 1 17rem; min-width: 0; text-overflow: ellipsis; min-height: 3.25rem; padding: .35rem 1rem 0; border: 2px solid var(--rule); border-radius: 1rem; background: none; color: inherit; font: inherit; } .typed input::placeholder { color: inherit; opacity: .75; }
+.answers { display: grid; gap: .75rem; } .answers .note { margin: 0; } .answers .note > * + * { margin-top: .5rem; }
+.shift { display: flex; align-items: baseline; gap: 1rem; } .shift s { font-size: 1.5rem; font-weight: 650; } .was, .shift strong { font-variant-numeric: tabular-nums; } .shift strong { color: var(--note); font-size: 3.5rem; line-height: 1; font-weight: 800; font-stretch: 80%; }
+.sum { font-size: 1.3125rem; font-weight: 700; } .trap { color: var(--note); font-weight: 650; }
+.answers ul { padding: 0; list-style: none; } .answers li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-top: 1px solid var(--rule); } .answers li span:last-child { text-align: right; }
+.dub { margin-top: 1.5rem; } .dub .talk { margin: 0; } .dub + section h2 { margin-top: 1.5rem; }

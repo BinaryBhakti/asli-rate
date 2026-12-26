@@ -57,7 +57,8 @@ export function cheaperAtHigherRate(o, result) {
 
 // Drop the nukta and level common spelling variants, so हज़ार/हजार, पाँच/पांच and पन्द्रह/पंद्रह compare equal.
 const plain = (s) => s.normalize('NFD').replace(/\u093c/g, '').replace(/ँ|न्(?=[दत])/g, 'ं').replaceAll('ठ्ठ', 'ट्ठ')
-  .replace(/नवे(?!\p{L})/gu, 'नबे').normalize('NFC').toLowerCase();
+  .replace(/नवे(?!\p{L})/gu, 'नबे').normalize('NFC').toLowerCase()
+  .replace(/(?<=[\p{L}\d])-(?=(?:years?|yrs?|months?)(?!\p{L}))/gu, ' '); // "a 2-year loan"
 
 // Saaras usually writes digits, but sometimes words ("एक लाख"). 1-99 in order.
 const ONE_TO_99 = `

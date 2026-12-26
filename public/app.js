@@ -2,6 +2,7 @@ import { MOVES, TURNS, offerAfter } from './bargain.js';
 import { calculate, cheaperAtHigherRate } from './loan.js';
 import { LINK, rightsFor } from './rights.js';
 import { LANGUAGES, TEXT, loadText } from './strings.js';
+import { whatIf } from './whatif.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('app'), back = $('back'), live = $('live'), langs = $('langs'), langButton = $('lang');
@@ -32,11 +33,11 @@ const ICON = {
   done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
 
-let offer, skipped, options, heard, alsoHeard, example, trail, signs, paper;
+let offer, skipped, options, heard, alsoHeard, example, trail, signs, paper, note;
 let other = null; // the first of two offers, when comparing
 function reset() {
   offer = { principal: null, months: null, emi: null, rate: null, type: null, fee: null };
-  skipped = new Set(); options = {}; heard = ''; alsoHeard = []; example = false; trail = []; signs = []; paper = null;
+  skipped = new Set(); options = {}; heard = ''; alsoHeard = []; example = false; trail = []; signs = []; paper = null; note = null;
 }
 
 // ---- tiny DOM helper: strings always become text, never HTML ----
@@ -222,7 +223,7 @@ function home() {
   reset();
   const title = el('h1', {}, T.homeTitle), lead = el('p', { className: 'lead' }, other ? T.comparing(other.r.realRate.toFixed(1), rupees(other.r.extra)) : T.homeLead);
   const canvas = el('canvas', {}), middle = el('span', {}, icon('mic'));
-  const note = el('p', { className: 'micnote' }, T.tap), eg = el('p', { className: 'eg' }, T.example);
+  const note = el('p', { className: 'micnote' }, T.tap), eg = el('div', { className: 'eg' }, el('p', {}, T.example), button('link', sampleOffer, T.tryOffer));
   const mic = button('mic idle', () => record({
     onStart() {
       mic.className = 'mic'; middle.replaceChildren(icon('done')); mic.setAttribute('aria-label', T.done);
@@ -235,19 +236,28 @@ function home() {
       title.textContent = live.textContent = T.thinking; lead.textContent = note.textContent = ''; say.hidden = true;
     },
     onFail(text) { home(); document.querySelector('.lead').textContent = live.textContent = text; },
-    onDone(d) { offer = d.offer; options = d.ask; heard = d.transcript; alsoHeard = d.alsoHeard; signs = d.signs; paper = d.fees ? { fees: d.fees, terms: {} } : null; next(); },
+    onDone: understood,
   }), canvas, middle);
   mic.setAttribute('aria-label', T.micLabel);
   const say = el('ul', { className: 'say', hidden: true }, T.say.map((t) => el('li', {}, t)));
-  const links = el('div', { className: 'ways' }, button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
+  const links = el('div', { className: 'ways' }, button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', voiceNote, icon('sound'), el('span', {}, T.noteGo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
   const play = el('section', { className: 'play' }, el('div', {}, el('h2', {}, T.playTitle), el('p', {}, T.playLead)),
     el('div', {}, button('cta', () => { caught = 0; game(0); }, icon('sound'), T.playGo), button('link', bargain, T.bargainGo)));
   const how = el('section', { className: 'how' }, el('h2', {}, T.howTitle), el('ol', {}, T.how.map((t) => el('li', {}, t))),
-    el('p', {}, T.trust), el('a', { href: 'https://github.com/BinaryBhakti/asli-rate', target: '_blank', rel: 'noopener' }, T.source));
+    el('p', {}, T.trust), el('a', { href: 'https://github.com/BinaryBhakti/asli-rate', target: '_blank', rel: 'noopener' }, T.source), ' ',
+    el('a', { href: `demo${['ta', 'bn'].includes(lang) ? `-${lang}` : ''}.mp4`, target: '_blank', rel: 'noopener' }, T.watch));
   const rest = [eg, links, play, flatLesson(), how];
   screen('home', title, home, el('div', { className: 'intro' }, title, lead, say), el('div', { className: 'stage' }, mic, note, eg), links, ...rest.slice(2));
   rosette(canvas, '#b46a00');
 }
+
+// The offer the practice agent opens with, for anyone who has none.
+function sampleOffer() {
+  offer = { principal: 1e5, months: 24, emi: null, rate: 12, type: 'flat', fee: 3500 }; paper = { fees: { processing: 2000, insurance: 1500 }, terms: {} }; example = true;
+  result();
+}
+// What we got from a spoken offer.
+function understood(d) { offer = d.offer; options = d.ask; heard = d.transcript; alsoHeard = d.alsoHeard; signs = d.signs; paper = d.fees ? { fees: d.fees, terms: {} } : null; next(); }
 
 // Two sliders that show what a "flat" rate really is. Uses the same maths as everything else.
 function flatLesson() {
@@ -356,6 +366,74 @@ function bargained(wins, start, now) {
       el('p', { className: 'why' }, T.realAgent),
       button('cta', () => { other = null; home(); }, T.gameOwn), el('div', { className: 'links' }, button('link', bargain, T.bargainAgain))));
   rosette(canvas, '#ffb81c'); countUp(number, start.realRate, now.realRate);
+}
+
+// ---- an offer sent as a voice note ----
+// Any audio the phone can play -> 16 kHz WAV, which every Sarvam API takes. WhatsApp's own format is not one of them.
+async function toWav(file) {
+  const ctx = new OfflineAudioContext(1, 16_000, 16_000), sound = await ctx.decodeAudioData(await file.arrayBuffer());
+  if (sound.duration > 30.5 || sound.duration < 1) throw new RangeError('length');
+  const mix = new OfflineAudioContext(1, Math.min(480_000, Math.ceil(sound.duration * 16_000)), 16_000), source = mix.createBufferSource();
+  source.buffer = sound; source.connect(mix.destination); source.start();
+  const samples = (await mix.startRendering()).getChannelData(0), view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const text = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); text(8, 'WAVEfmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, 16_000, true); view.setUint32(28, 32_000, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true); text(36, 'data'); view.setUint32(40, samples.length * 2, true);
+  samples.forEach((s, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32_767, true));
+  return new Blob([view], { type: 'audio/wav' });
+}
+function voiceNote(problem) {
+  const title = el('h1', {}, T.noteTitle), lead = el('p', { className: 'lead' }, typeof problem === 'string' ? problem : T.noteLead);
+  const files = el('input', { type: 'file', hidden: true, accept: 'audio/*,.opus,.ogg,.m4a', onchange: (e) => e.target.files[0] && sendNote(e.target.files[0]) });
+  const from = lang === 'ta' ? 'hi' : 'ta', hear = speaker(LANGUAGES[from][0], async () => `audio/pitch-0-${from}.mp3`); // the sample is always in a language the reader did not pick
+  const sample = async () => { try { await sendNote(await (await fetch(`audio/pitch-0-${from}.mp3`)).blob(), true); } catch { voiceNote(T.fail.net); } };
+  hear.talk.className = 'talk';
+  screen('q', title, voiceNote, title, lead, files, el('div', { className: 'big' }, button('cta', () => files.click(), T.noteChoose), button('pick', sample, T.noteSample, el('small', {}, T.gameNote))),
+    hear.talk, el('p', { className: 'heard' }, T.notePrivacy));
+  if (typeof problem === 'string') live.textContent = problem;
+}
+async function sendNote(file, isSample = false) {
+  let wav, data, code;
+  try { wav = await toWav(file); } catch { return voiceNote(T.fail['bad-audio']); }
+  const title = el('h1', {}, T.thinking), canvas = el('canvas', {}), hear = speaker(T.hearAgain, async () => URL.createObjectURL(wav));
+  hear.talk.className = 'talk';
+  screen('q', title, voiceNote, title, el('div', { className: 'mic busy' }, canvas), hear.talk);
+  rosette(canvas, '#1d1038'); live.textContent = T.thinking;
+  const mine = reading = new AbortController(), body = new FormData();
+  body.set('audio', wav); body.set('lang', lang);
+  try {
+    const res = await fetch('/api/check', { method: 'POST', body, signal: mine.signal });
+    data = await res.json().catch(() => ({}));
+    if (!res.ok) code = data.error ?? (res.status === 429 ? 'busy' : 'other');
+  } catch { code = 'net'; }
+  if (mine.signal.aborted) return; // the person moved on
+  reading = null;
+  if (code) return voiceNote(T.fail[code] ?? T.fail.other);
+  reset(); trail = [home, voiceNote];
+  example = isSample; note = { wav, from: data.language, isSample };
+  understood(data);
+}
+// The voice note in the reader's own language, made by Content Studio. The sample's dubs were made the same way, once, by scripts/notes.mjs.
+function noteDub() {
+  const mine = lang === 'hinglish' ? 'hi' : lang, from = (note?.from ?? '').split('-')[0];
+  if (!note || !from || from === mine) return null;
+  const wait = el('p', { className: 'heard' }, note.isSample ? T.noteMade : T.noteKeeps);
+  const make = async () => {
+    if (note.isSample) return `audio/note-${mine}.mp3`;
+    wait.textContent = live.textContent = T.noteWait;
+    const ask = async (init) => { const res = await fetch('/api/dub', { method: 'POST', ...init }), d = await res.json().catch(() => ({})); if (!res.ok) { wait.textContent = T.fail[d.error] ?? T.fail.other; throw new Error(d.error); } return d; };
+    const body = new FormData();
+    for (const [k, v] of Object.entries({ audio: note.wav, from, lang: mine })) body.set(k, v);
+    const { job } = note.job ?? (note.job = await ask({ body }));
+    for (let left = 24; left && wait.isConnected; left--) { // about 3 minutes
+      await new Promise((r) => setTimeout(r, 7_500));
+      const { url } = await ask({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ job }) });
+      if (url) { wait.textContent = T.noteMade; return url; }
+    }
+    wait.textContent = T.fail.other;
+    throw new Error('Dub took too long');
+  };
+  return el('section', { className: 'dub' }, speaker(T.noteHear(LANGUAGES[mine][0]), make).talk, wait);
 }
 
 // ---- a paper offer ----
@@ -569,12 +647,13 @@ function result() {
       el('p', { className: 'heard' }, T.instalment(rupees(r.emi), offer.months)),
       offer.fee == null && el('p', { className: 'note' }, T.feeWarn)),
     other ? versus(r) : comparison(r),
-    el('div', { className: 'before' },
+    el('div', { className: 'before' }, noteDub(),
       stop.length > 0 && el('section', { className: 'stop' }, el('h2', {}, T.signsTitle), el('ul', {}, stop.map((k) => el('li', {}, el('strong', {}, T.signs[k][0]), T.signs[k][1])))),
       terms.length > 0 && el('section', {}, el('h2', {}, T.termsTitle), el('ul', { className: 'asks' }, terms.map(([k, v]) => el('li', {}, el('span', {}, el('strong', {}, `${T[k]}: `), v))))),
       el('section', {}, el('h2', {}, T.before), el('p', { className: 'hint' }, icon('sound'), T.letPhoneAsk), el('ul', { className: 'asks' }, asks.map(([t, body]) =>
         el('li', {}, el('span', {}, `“${t}”`), speaker(T.letPhoneAsk, say(body), { className: 'ask', small: true }).talk)))),
       button('cta', inWriting, T.writeGo),
+      whatIfs(),
       el('section', { className: 'rights' }, el('h2', {}, T.rightsTitle), rightsFor(offer, signs, paper).map((k) => el('details', {}, el('summary', {}, T.rights[k][0]),
         el('p', {}, T.rights[k][1]), el('a', { href: LINK[k], target: '_blank', rel: 'noopener' }, T.readRule))), el('p', { className: 'heard' }, T.rightsNote)),
       el('div', { className: 'links' }, button('link', () => { other = other ? null : { r }; home(); }, other ? T.another : T.compareOffer), button('link', review, T.edit), !other && button('link', home, T.another)),
@@ -583,6 +662,57 @@ function result() {
   rosette(canvas, '#ffb81c');
   if (heard) spoken.play(); // asked aloud, answered aloud
   if (worse) countUp(number, told ?? 0, r.realRate);
+}
+
+// "What if…?": the common ones are worked out right here. Anything else, spoken or typed, goes to the agent, which only names the values that change.
+function whatIfs() {
+  const insurance = paper?.fees?.insurance, fees = { ...paper?.fees };
+  const answer = el('div', { className: 'answers', role: 'status' }), problem = el('p', { className: 'words' }), label = el('span', {}, T.whatTalk);
+  const card = (question, change, aloud = false) => {
+    const x = whatIf(offer, fees, change);
+    if (x.error) return el('p', { className: 'note' }, question && el('strong', {}, `“${question}” `), x.error === 'insurance' ? T.whatNoIns : T.whatCant);
+    const less = x.r.extra <= x.was.extra, now = x.r.realRate.toFixed(1), was = x.was.realRate.toFixed(1), number = el('strong', { className: 'was' }, `${now}%`);
+    const spoken = speaker(T.listen, say({ offer: x.offer, was: offer }));
+    const line = (name, a, b) => a !== b && el('li', {}, el('span', {}, name), el('span', {}, el('s', {}, a), ' ', el('strong', {}, b)));
+    const node = el('div', { className: 'note' }, question && el('p', {}, `“${question}”`),
+      el('p', { className: 'shift' }, el('span', {}, el('span', { className: 'sr' }, T.realRate), el('s', {}, `${was}%`)), number),
+      el('p', { className: 'sum' }, (less ? T.whatLess : T.whatMore)(rupees(Math.abs(x.r.extra - x.was.extra)))),
+      x.r.realRate < x.was.realRate && !less && el('p', { className: 'trap' }, T.whatTrap),
+      el('ul', {}, line(T.label.principal, rupees(offer.principal), rupees(x.offer.principal)), line(T.label.months, T.months(offer.months), T.months(x.offer.months)),
+        line(T.label.emi, rupees(x.was.emi), rupees(x.r.emi)), line(T.label.fee, rupees(offer.fee ?? 0), rupees(x.offer.fee ?? 0))),
+      x.kept && el('p', { className: 'heard' }, T.whatKept),
+      spoken.talk);
+    requestAnimationFrame(() => countUp(number, x.was.realRate, x.r.realRate)); // it counts only once it is on the page
+    if (aloud) spoken.play(); // asked aloud, answered aloud
+    return node;
+  };
+  const show = (...cards) => { problem.textContent = ''; answer.replaceChildren(...cards); };
+  const half = offer.months > 12 ? 12 : offer.months > 6 ? 6 : 12;
+  const common = [[insurance > 0, T.whatAsk.insurance, { insurance: 0 }], [offer.fee > (insurance ?? 0), T.whatAsk.fee, { charges: 0 }],
+    [offer.type === 'flat' && offer.rate > 0, T.whatAsk.reducing, { rate_type: 'reducing' }], [half !== offer.months, T.whatAsk.months(T.months(half)), { months: half }]];
+  const idle = () => { talk.classList.remove('live'); talk.disabled = go.disabled = false; label.textContent = T.whatTalk; };
+  const wait = () => { talk.classList.remove('live'); talk.disabled = go.disabled = true; label.textContent = T.thinking; problem.textContent = ''; };
+  const failed = (text) => { idle(); problem.textContent = text; };
+  const done = (d, aloud = true) => { idle(); show(...(d.changes.length ? d.changes.map((c, i) => card(i ? '' : d.heard, c, aloud && !i)) : [el('p', { className: 'note' }, el('strong', {}, `“${d.heard}” `), T.whatNone)])); };
+  const extra = { offer: JSON.stringify({ ...offer, insurance: insurance ?? null }) };
+  const talk = button('talk', () => { problem.textContent = ''; record({ to: 'ask', extra, onSend: wait, onFail: failed, onDone: done,
+    onStart() { talk.classList.add('live'); label.textContent = T.speakLive; live.textContent = T.listening; } }); }, icon('mic'), label);
+  const words = el('input', { type: 'text', maxLength: 300, placeholder: T.whatEg, ariaLabel: T.whatEg }), go = el('button', { className: 'pick' }, T.whatGo);
+  const typed = el('form', { className: 'typed', async onsubmit(e) {
+    e.preventDefault();
+    const text = words.value.trim();
+    if (!text) return words.focus();
+    wait();
+    const body = new FormData();
+    for (const [k, v] of Object.entries({ text, lang, ...extra })) body.set(k, v);
+    try {
+      const res = await fetch('/api/ask', { method: 'POST', body }), data = await res.json().catch(() => ({}));
+      if (res.ok) done(data, false); else failed(T.fail[data.error ?? (res.status === 429 ? 'busy' : 'other')] ?? T.fail.other);
+    } catch { failed(T.fail.net); }
+  } }, words, go);
+  return el('section', { className: 'what' }, el('h2', {}, T.whatTitle), el('p', { className: 'hint' }, T.whatLead),
+    el('div', { className: 'picks' }, common.filter(([fits]) => fits).map(([, question, change]) => button('pick', () => show(card(question, change)), question))),
+    talk, typed, problem, answer);
 }
 
 // What was said, as a message to the agent. The person edits it and sends it themselves.

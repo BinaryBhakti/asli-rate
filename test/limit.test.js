@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIMITS, limited } from '../lib/limit.js';
+import { LIMITS, counter, limited } from '../lib/limit.js';
 
 const from = (ip) => new Request('http://x', { headers: { 'x-real-ip': ip } });
 const DAY = 86_400_000, start = 100 * DAY;
@@ -19,4 +19,11 @@ test('limits: per minute, per day, everyone, and a fresh start next day', () => 
   assert.equal(limited(from('a'), t), null, 'next day');
   for (let i = 1; i < LIMITS.everyone; i++) assert.equal(limited(from(`v${i}`), t), null);
   assert.equal(limited(from('new'), t), 'limit');
+});
+
+test('each kind of use is counted on its own', () => {
+  const dubs = counter({ minute: 1, day: 2, everyone: 3 }), calls = counter({ minute: 1, day: 1, everyone: 9 });
+  assert.equal(dubs(from('a'), start), null); assert.equal(calls(from('a'), start), null); assert.equal(dubs(from('a'), start), 'busy');
+  assert.equal(dubs(from('a'), start + 60_000), null); assert.equal(dubs(from('a'), start + 120_000), 'limit');
+  assert.equal(dubs(from('b'), start), null); assert.equal(dubs(from('c'), start), 'limit');
 });

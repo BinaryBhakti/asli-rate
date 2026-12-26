@@ -1,14 +1,14 @@
 import { limited } from '../lib/limit.js';
 import { fail } from '../lib/sarvam.js';
-import { question, speech } from '../lib/speech.js';
+import { changed, question, speech } from '../lib/speech.js';
 import { voiceLang } from '../lib/text.js';
 import { SPEAKER, sayWell } from '../lib/voices.js';
 
 // Takes the loan's numbers or the number of a fixed question, never free text, so nobody can use this to read out their own words.
 export async function POST(request) {
-  const { lang, offer, ask } = (await request.json().catch(() => null)) ?? {};
+  const { lang, offer, ask, was } = (await request.json().catch(() => null)) ?? {};
   const valid = offer && typeof offer === 'object';
-  const text = ask != null ? question(lang, ask, valid ? offer : null) : valid ? speech(lang, offer) : null;
+  const text = ask != null ? question(lang, ask, valid ? offer : null) : !valid ? null : was && typeof was === 'object' ? changed(lang, was, offer) : speech(lang, offer);
   if (!text) return fail(400, 'numbers');
   const wait = limited(request);
   if (wait) return fail(429, wait);

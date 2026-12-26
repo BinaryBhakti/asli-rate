@@ -28,7 +28,8 @@ header { display: flex; align-items: center; min-height: 4rem; padding: .5rem 1.
 #back { width: 3rem; height: 3rem; margin-left: -.9rem; padding: 0; background: none; border: 0; color: inherit; cursor: pointer; }
 svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 main { flex: 1; width: 100%; max-width: 32rem; margin: 0 auto; padding: .5rem 1.5rem calc(2rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
-h1 { font-weight: 750; font-size: clamp(2.35rem, 10.5vw, 3.25rem); line-height: 1.14; font-stretch: 88%; text-wrap: balance; outline: none; }
+h1 { font-weight: 750; font-size: clamp(2.35rem, 10.5vw, 3.25rem); line-height: 1.14; font-stretch: 88%; text-wrap: balance; overflow-wrap: anywhere; outline: none; }
+@media (max-width: 340px) { h1 { font-size: 2rem; } } /* the longest Tamil word fits on one line */
 .lead { margin-top: .75rem; font-size: 1.25rem; max-width: 26rem; text-wrap: pretty; }
 button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }

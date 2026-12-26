@@ -212,3 +212,9 @@ textarea { width: 100%; margin-top: 1.5rem; padding: 1rem 1.25rem; border: 0; bo
 .sum { font-size: 1.3125rem; font-weight: 700; } .trap { color: var(--note); font-weight: 650; }
 .answers ul { padding: 0; list-style: none; } .answers li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-top: 1px solid var(--rule); } .answers li span:last-child { text-align: right; }
 .dub { margin-top: 1.5rem; } .dub .talk { margin: 0; } .dub + section h2 { margin-top: 1.5rem; }
+
+/* live call */
+.call h1 { min-height: 2.1em; } .call .round { align-self: center; margin: 0; font-variant-numeric: tabular-nums; }
+.lines { width: 100%; margin: 1rem 0 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
+.lines li { max-width: 85%; padding: .7rem 1rem .5rem; border-radius: 1.125rem; background: var(--paper); justify-self: start; } .lines .mine { justify-self: end; background: var(--ink); color: #fff; }
+.lines strong { display: block; font-size: .9375rem; }

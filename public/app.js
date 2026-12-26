@@ -1,4 +1,5 @@
 import { MOVES, TURNS, offerAfter } from './bargain.js';
+import { startCall } from './call.js';
 import { calculate, cheaperAtHigherRate } from './loan.js';
 import { LINK, rightsFor } from './rights.js';
 import { LANGUAGES, TEXT, loadText } from './strings.js';
@@ -28,6 +29,7 @@ const ICON = {
   sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
   camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/>',
   type: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3"/>',
+  phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>',
   share: '<path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',
   down: '<path d="M6 9.5l6 6 6-6"/>',
   done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -84,7 +86,7 @@ langButton.onclick = () => {
 langs.onclick = (e) => { if (e.target === langs) langs.close(); };
 
 function screen(name, title, draw, ...kids) {
-  cancelRecording(); stopVoice?.(); reading?.abort();
+  cancelRecording(); stopVoice?.(); reading?.abort(); hangUp?.();
   if (trail.at(-1) !== draw) trail.push(draw);
   const dark = name.startsWith('result');
   document.body.className = dark ? 'dark' : '';
@@ -240,7 +242,7 @@ function home() {
   }), canvas, middle);
   mic.setAttribute('aria-label', T.micLabel);
   const say = el('ul', { className: 'say', hidden: true }, T.say.map((t) => el('li', {}, t)));
-  const links = el('div', { className: 'ways' }, button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', voiceNote, icon('sound'), el('span', {}, T.noteGo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
+  const links = el('div', { className: 'ways' }, button('talk', call, icon('phone'), el('span', {}, T.callGo)), button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', voiceNote, icon('sound'), el('span', {}, T.noteGo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
   const play = el('section', { className: 'play' }, el('div', {}, el('h2', {}, T.playTitle), el('p', {}, T.playLead)),
     el('div', {}, button('cta', () => { caught = 0; game(0); }, icon('sound'), T.playGo), button('link', bargain, T.bargainGo)));
   const how = el('section', { className: 'how' }, el('h2', {}, T.howTitle), el('ol', {}, T.how.map((t) => el('li', {}, t))),
@@ -366,6 +368,41 @@ function bargained(wins, start, now) {
       el('p', { className: 'why' }, T.realAgent),
       button('cta', () => { other = null; home(); }, T.gameOwn), el('div', { className: 'links' }, button('link', bargain, T.bargainAgain))));
   rosette(canvas, '#ffb81c'); countUp(number, start.realRate, now.realRate);
+}
+
+// ---- a live call ----
+let hangUp;
+const ways = () => el('div', { className: 'links' }, button('link', photo, T.photo), button('link', () => { reset(); trail = [home]; next(); }, T.type));
+function call() {
+  const title = el('h1', {}, T.callTitle), lead = el('p', { className: 'lead' }, T.callLead), canvas = el('canvas', {}), middle = el('span', {}, icon('phone'));
+  const lines = el('ol', { className: 'lines' }), big = el('div', { className: 'big' }), after = el('div', {}), clock = el('p', { className: 'round', ariaHidden: 'true' });
+  const mic = button('mic idle', () => (hangUp ? hangUp() : begin()), canvas, middle);
+  const say = (text) => { if (title.textContent !== text) title.textContent = live.textContent = text; };
+  let timer;
+  const begin = () => {
+    lines.replaceChildren(); after.replaceChildren(); lead.hidden = true;
+    mic.className = 'mic busy'; mic.setAttribute('aria-label', T.callEnd); say(T.callWait);
+    big.replaceChildren(button('cta', () => hangUp?.(), T.callEnd));
+    hangUp = startCall(lang, {
+      live() { const from = Date.now(); mic.className = 'mic'; timer = setInterval(() => { const s = Math.floor((Date.now() - from) / 1000); clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500); say(T.callListen); },
+      level(v, speaking) { say(speaking ? T.callSpeaks : T.callListen); rosette(canvas, '#1d1038', Math.min(1, v * 5)); },
+      text(role, words) {
+        const mine = role === 'user';
+        lines.append(el('li', { className: mine ? 'mine' : '' }, el('strong', {}, mine ? T.callYou : T.name), ' ', words));
+        lines.lastChild.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+      },
+      end(problem) {
+        hangUp = null; clearInterval(timer);
+        mic.className = 'mic idle'; mic.setAttribute('aria-label', T.callStart); rosette(canvas, '#b46a00');
+        say(problem ? (problem === 'mic' || problem === 'busy' || problem === 'net' ? T.fail[problem] : problem === 'limit' ? T.fail.limit : T.callFail) : T.callOver);
+        big.replaceChildren(button('cta', begin, problem ? T.callStart : T.callAgain)); after.replaceChildren(ways());
+      },
+    });
+  };
+  mic.setAttribute('aria-label', T.callStart);
+  big.append(button('cta', begin, T.callStart), el('p', { className: 'heard' }, T.callPrivacy));
+  screen('q call', title, call, title, lead, mic, clock, lines, big, after);
+  rosette(canvas, '#b46a00');
 }
 
 // ---- an offer sent as a voice note ----

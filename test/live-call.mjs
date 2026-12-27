@@ -15,6 +15,8 @@ const CALLS = {
   'hi-flat': { lang: 'hi', offer: { principal: 1e5, months: 24, rate: 12, type: 'flat', fee: 2500, emi: null }, lines: ['एक लाख का लोन है, बारह परसेंट फ्लैट, दो साल के लिए।', 'ढाई हज़ार प्रोसेसिंग फीस है।'] },
   'hi-emi': { lang: 'hi', offer: { principal: 18_000, months: 6, rate: null, type: null, fee: 1100, emi: 3000 }, lines: ['फ़ोन अठारह हज़ार का है, तीन हज़ार महीना, छह महीने तक। ग्यारह सौ का चार्ज है।'] },
   'hi-reducing': { lang: 'hi', offer: { principal: 2e5, months: 36, rate: 16, type: 'reducing', fee: 4000, emi: null }, lines: ['दो लाख का लोन, सोलह परसेंट रिड्यूसिंग, तीन साल के लिए, चार हज़ार फीस।'] },
+  'hi-monthly': { lang: 'hi', offer: { principal: 1e5, months: 12, rate: 24, type: 'flat', fee: 0, emi: null }, lines: ['एक लाख का लोन है, बारह महीने के लिए। ब्याज दो परसेंट महीना है, फ्लैट रेट।', 'और कोई चार्ज नहीं है। फ्लैट रेट है।'] },
+  'en-monthly': { lang: 'en', offer: { principal: 5e4, months: 12, rate: 18, type: 'flat', fee: 0, emi: null }, lines: ['It is a loan of fifty thousand rupees at one and a half percent per month, flat, for twelve months. There are no other charges.'] },
   'en-emi': { lang: 'en', offer: { principal: 30_000, months: 12, rate: null, type: null, fee: 0, emi: 2800 }, lines: ['The phone costs thirty thousand rupees. The EMI is two thousand eight hundred for twelve months.', 'No, there are no other charges.'] },
   'en-flat': { lang: 'en', offer: { principal: 5e4, months: 18, rate: 14, type: 'flat', fee: 1500, emi: null }, lines: ['It is a loan of fifty thousand rupees at fourteen percent flat for eighteen months, with a processing fee of fifteen hundred.'] },
 };

@@ -29,7 +29,7 @@ async function understand(audio, lang) {
 }
 
 async function extract(transcript, numbers) {
-  const list = numbers.map(({ n, unit }) => (unit === 'rate' ? `${n}%` : unit === 'year' ? `${n * 12} months` : unit === 'month' && n < 100 ? `${n} months` : n));
+  const list = numbers.map(({ n, unit, monthly }) => (unit === 'rate' ? `${monthly ?? n}%` : unit === 'year' ? `${n * 12} months` : unit === 'month' && n < 100 ? `${n} months` : n));
   const ask = async () => JSON.parse(await chat({
     temperature: 0, max_tokens: 300,
     messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: `Offer: ${transcript}\nNumbers: ${list.join(' | ')}` }],
@@ -49,8 +49,8 @@ export async function POST(request) {
     if (wait) return fail(429, wait);
     const { heard, text, language } = await understand(audio, form.get('lang'));
     if (field) { // reply to a single question: no AI needed to sort one number
-      const options = Object.hasOwn(FITS, field) ? answersFor(field, text) : [];
-      return options.length ? Response.json({ transcript: heard, options }) : fail(422, 'unclear');
+      const options = Object.hasOwn(FITS, field) ? answersFor(field, text, Number(form.get('principal'))) : [];
+      return options.length ? Response.json({ transcript: heard, options, monthly: field === 'rate' ? spokenNumbers(text, true).at(-1).monthly : undefined }) : fail(422, 'unclear');
     }
     // Saaras can invent a word for silence; an offer always has a number in it.
     const numbers = spokenNumbers(text);

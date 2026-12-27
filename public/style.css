@@ -33,6 +33,7 @@ h1 { font-weight: 750; font-size: clamp(2.35rem, 10.5vw, 3.25rem); line-height: 
 .lead { margin-top: .75rem; font-size: 1.25rem; max-width: 26rem; text-wrap: pretty; }
 button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+h1:focus-visible { outline: none; } /* focus moves here for screen readers; it is not a control */
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

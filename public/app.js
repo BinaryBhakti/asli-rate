@@ -1,6 +1,6 @@
 import { MOVES, TURNS, offerAfter } from './bargain.js';
 import { startCall } from './call.js';
-import { calculate, cheaperAtHigherRate, saveFirst } from './loan.js';
+import { answersFor, calculate, cheaperAtHigherRate, saveFirst } from './loan.js';
 import { LINK, rightsFor } from './rights.js';
 import { LANGUAGES, TEXT, loadText } from './strings.js';
 import { whatIf, worthAsking } from './whatif.js';
@@ -42,12 +42,12 @@ const ICON = {
   done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
 
-let offer, skipped, options, heard, alsoHeard, example, trail, signs, paper, note;
+let offer, skipped, options, heard, alsoHeard, monthly, example, trail, signs, paper, note;
 let other = null; // the first of two offers, when comparing
 let seen = '', menuY = 0, going = false; // the result already announced, where its menu was, and whether we are going back
 function reset() {
   offer = { principal: null, months: null, emi: null, rate: null, type: null, fee: null };
-  skipped = new Set(); options = {}; heard = ''; alsoHeard = []; example = false; trail = []; signs = []; paper = null; note = null; seen = ''; menuY = 0;
+  skipped = new Set(); options = {}; heard = ''; alsoHeard = []; monthly = null; example = false; trail = []; signs = []; paper = null; note = null; seen = ''; menuY = 0;
 }
 
 // ---- tiny DOM helper: strings always become text, never HTML ----
@@ -148,6 +148,7 @@ function cancelRecording() {
   if (recorder?.state === 'recording') { recorder.onstop = null; recorder.stop(); }
   stopMeter?.(); recorder = null;
 }
+const patience = () => AbortSignal.timeout?.(65_000); // our server answers or gives up within 60 s; older iPhones simply wait
 async function record({ onStart, onLevel, onSend, onFail, onDone, to = 'check', extra = {} }) {
   if (recorder?.state === 'recording') return recorder.stop();
   let stream;
@@ -176,7 +177,7 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, to = 'check', 
     for (const [k, v] of Object.entries(extra)) body.set(k, v);
     let data, code;
     try {
-      const res = await fetch(`/api/${to}`, { method: 'POST', body });
+      const res = await fetch(`/api/${to}`, { method: 'POST', body, signal: patience() });
       data = await res.json().catch(() => ({})); // the host's own errors are not JSON
       if (!res.ok) code = data.error ?? (res.status === 429 ? 'busy' : 'other');
     } catch { code = 'net'; }
@@ -191,7 +192,7 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, to = 'check', 
 // ---- sound: one voice at a time ----
 let stopVoice;
 const say = (body) => async () => {
-  const res = await fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, ...body }) });
+  const res = await fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, ...body }), signal: patience() });
   if (!res.ok) throw new Error(res.status);
   return URL.createObjectURL(await res.blob());
 };
@@ -289,7 +290,7 @@ function sampleTwo() {
   result();
 }
 // What we got from a spoken offer.
-function understood(d) { offer = d.offer; options = d.ask; heard = d.transcript; alsoHeard = d.alsoHeard; signs = d.signs; paper = d.fees ? { fees: d.fees, terms: {} } : null; next(); }
+function understood(d) { offer = d.offer; options = d.ask; heard = d.transcript; alsoHeard = d.alsoHeard; monthly = d.monthly; signs = d.signs; paper = d.fees ? { fees: d.fees, terms: {} } : null; next(); }
 
 // Two sliders that show what a "flat" rate really is. Uses the same maths as everything else.
 function flatLesson() {
@@ -542,7 +543,7 @@ async function send(file, isSample = false) {
   if (mine.signal.aborted) return; // the person moved on
   reading = null;
   if (code) return photo(T.fail[code] ?? T.fail.other);
-  offer = data.offer; options = data.ask; paper = { fees: data.fees, terms: data.terms }; example = isSample; heard = ''; alsoHeard = []; signs = []; skipped = new Set();
+  offer = data.offer; options = data.ask; paper = { fees: data.fees, terms: data.terms }; example = isSample; heard = ''; alsoHeard = []; monthly = null; signs = []; skipped = new Set();
   next();
 }
 
@@ -562,6 +563,8 @@ function next() {
   review();
 }
 
+const yearly = (rate) => Math.round(rate * 1200) / 100;
+
 function ask(field) {
   const f = FIELD[field], draw = () => ask(field);
   const title = el('h1', {}, T.q[field]);
@@ -573,11 +576,15 @@ function ask(field) {
   }
   const input = el('input', { inputMode: f.percent ? 'decimal' : 'numeric', autocomplete: 'off', placeholder: '0', ariaLabel: T.q[field] });
   const words = el('p', { className: 'words' });
-  const read = () => { const s = input.value.replace(/[^\d.]/g, ''); return s === '' ? null : Number(s); };
+  const plain = () => /^[\d,.\s₹%]*$/.test(input.value) && !(field === 'fee' && input.value.includes('%'));
+  // "1.5 lakh", "50k", "2 years" and "2%" for a fee work too.
+  const read = () => { const s = input.value.replace(/[^\d.]/g, ''); return !input.value.trim() ? null : plain() ? (s === '' ? null : Number(s)) : answersFor(field, input.value, offer.principal)[0] ?? NaN; };
+  const perMonth = el('div', { className: 'picks' });
   const show = () => {
     const v = read();
-    if (f.money && v != null) input.value = v.toLocaleString('en-IN');
-    words.textContent = v == null || Number.isNaN(v) ? '' : f.money ? inWords(v) : field === 'months' && v >= 12 && v % 12 === 0 ? duration(v) : '';
+    if (f.money && v != null && /^[\d,]+$/.test(input.value)) input.value = v.toLocaleString('en-IN');
+    words.textContent = v == null || Number.isNaN(v) ? '' : f.money ? inWords(v) : field === 'months' && v >= 12 && v % 12 === 0 ? duration(v) : f.percent && !plain() ? `${v}%` : '';
+    if (f.percent) perMonth.replaceChildren(...(v > 0 && v <= 5 ? [button('pick', () => { monthly = v; put(yearly(v)); }, T.monthly(v, yearly(v)))] : [])); // a small rate is often per month
   };
   const put = (v) => { input.value = v; show(); };
   input.oninput = show;
@@ -591,11 +598,11 @@ function ask(field) {
   const label = el('span', {}, T.speak);
   const idle = () => { talk.classList.remove('live'); talk.disabled = false; label.textContent = T.speakAgain; };
   const talk = button('talk', () => record({
-    extra: { field },
+    extra: { field, ...(offer.principal && { principal: offer.principal }) },
     onStart() { talk.classList.add('live'); label.textContent = T.speakLive; live.textContent = T.listening; },
     onSend() { talk.classList.remove('live'); talk.disabled = true; label.textContent = T.thinking; },
     onFail(text) { idle(); words.textContent = live.textContent = text; },
-    onDone(d) { idle(); if (d.options.length > 1) offerPicks(d.options); put(d.options[0]); live.textContent = input.value; },
+    onDone(d) { idle(); if (d.options.length > 1) offerPicks(d.options); put(d.options[0]); if (d.monthly) { monthly = d.monthly; words.textContent = T.monthly(monthly, yearly(monthly)); } live.textContent = `${input.value} ${words.textContent}`; },
   }), icon('mic'), label);
 
   const go = el('form', { id: 'answer', className: 'foot', noValidate: true, onsubmit(e) {
@@ -610,7 +617,7 @@ function ask(field) {
   input.setAttribute('form', 'answer');
   const sub = options[field]?.length > 1 ? T.two : T.sub[field];
   screen('q', title, draw, title, sub && el('p', { className: 'lead' }, sub),
-    el('div', { className: 'entry' }, f.money && el('b', {}, '₹'), input, f.percent && el('b', {}, '%'), field === 'months' && el('b', {}, T.monthsUnit)), words, picks, talk, go);
+    el('div', { className: 'entry' }, f.money && el('b', {}, '₹'), input, f.percent && el('b', {}, '%'), field === 'months' && el('b', {}, T.monthsUnit)), words, picks, f.percent && perMonth, talk, go);
 }
 
 function shown(k) {
@@ -638,6 +645,7 @@ function review() {
     el('p', { className: 'lead' }, example ? T.exampleLead : T.reviewLead), rows(),
     paper && Object.keys(paper.fees).length > 0 && el('p', { className: 'heard' }, T.paperFees(Object.entries(paper.fees).map(([k, v]) => `${T[k]} ${rupees(v)}`).join(', '))),
     left.length > 0 && el('p', { className: 'heard' }, T.alsoHeard(left.map(rupees).join(', '))),
+    offer.rate != null && offer.rate === yearly(monthly) && el('p', { className: 'heard' }, T.monthly(monthly, offer.rate)),
     heard && el('p', { className: 'heard' }, T.youSaid(heard)),
     el('div', { className: 'foot' }, button('cta', result, T.see)));
 }
@@ -721,7 +729,7 @@ async function share(r, label) {
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text, url });
     await navigator.clipboard.writeText(`${text} ${url}`); label.textContent = live.textContent = T.copied;
-  } catch { /* they closed the share sheet */ }
+  } catch (e) { if (e.name !== 'AbortError') open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener'); } // AbortError: they closed the share sheet
 }
 function sharedOffer() {
   const parts = /^#o=([\w.]+)$/.exec(location.hash)?.[1].split('_');
@@ -798,7 +806,7 @@ function whatIfs() {
   if (half !== offer.months) common.push([T.whatAsk.months(T.months(half)), { months: half }]);
   const idle = () => { talk.classList.remove('live'); talk.disabled = go.disabled = false; label.textContent = T.whatTalk; };
   const wait = () => { talk.classList.remove('live'); talk.disabled = go.disabled = true; label.textContent = T.thinking; problem.textContent = ''; };
-  const failed = (text) => { idle(); problem.textContent = text; };
+  const failed = (text) => { idle(); problem.textContent = live.textContent = text; };
   const done = (d, aloud = true) => { idle(); show(...(d.changes.length ? d.changes.map((c, i) => card(i ? '' : d.heard, c, aloud && !i)) : [el('p', { className: 'note' }, el('strong', {}, `“${d.heard}” `), T.whatNone)])); };
   const extra = { offer: JSON.stringify({ ...offer, insurance: insurance ?? null }) };
   const talk = button('talk', () => { problem.textContent = ''; record({ to: 'ask', extra, onSend: wait, onFail: failed, onDone: done,
@@ -812,7 +820,7 @@ function whatIfs() {
     const body = new FormData();
     for (const [k, v] of Object.entries({ text, lang, ...extra })) body.set(k, v);
     try {
-      const res = await fetch('/api/ask', { method: 'POST', body }), data = await res.json().catch(() => ({}));
+      const res = await fetch('/api/ask', { method: 'POST', body, signal: patience() }), data = await res.json().catch(() => ({}));
       if (res.ok) done(data, false); else failed(T.fail[data.error ?? (res.status === 429 ? 'busy' : 'other')] ?? T.fail.other);
     } catch { failed(T.fail.net); }
   } }, words, go);

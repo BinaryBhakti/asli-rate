@@ -24,7 +24,7 @@ Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EM
 
 | Question | What to check |
 |---|---|
-| Does it work? | Open the [live site](https://asli-rate.vercel.app) and tap **Try a sample offer**. Then see [Measured results](#measured-results), misses included, or run `npm test` (44 tests, no key needed) |
+| Does it work? | Open the [live site](https://asli-rate.vercel.app) and tap **Try a sample offer**. Then see [Measured results](#measured-results), misses included, or run `npm test` (47 tests, no key needed) |
 | Is Sarvam at the heart? | [Eleven products](#sarvam-products-used), each with one job and a link to its code. Listening, reading papers, speaking, bargaining and the live call all run on them |
 | Is it useful? | It turns a spoken "only 12%" into 25.3% and ₹27,500 extra, then shows how to pay less: ₹3,720 by saving for 3 months first, up to ₹11,024 from one change by the agent |
 | Is it a fresh idea? | EMI calculators need you to know the numbers. Asli Rate starts from what the agent *said*, asks for what they left out, and lets you practise the argument aloud |
@@ -45,6 +45,7 @@ Someone at a phone shop or on a call with a loan agent, who hears "only 12%" and
 - **Ask "what if?"** "What if I skip the insurance?", "What if I can only pay 4,000 a month?" Say it, type it or tap it, and the real rate moves from 25.3% to 23.7%. It warns you when a lower rate still costs more rupees.
 - **What you could save, in rupees.** The result page shows it for this loan: what saving up for 3 months keeps with you, and the most that one change by the agent would save. Tap either one to see how.
 - **Can it wait?** Slide to put the same EMI aside for a few months first, then borrow only the rest. The extra cost falls as you slide, down to ₹0, and the app can say it aloud. It assumes the same rate, time and fees.
+- **"2% a month" is not 2%.** A rate told by the month is shown as the yearly rate it is, 24%, and a fee told as "2%" is worked out in rupees. Typing "1.5 lakh", "50k" or "2 years" works too.
 - **Real yearly rate, extra rupees and EMI**, spoken aloud in your language.
 - **Warnings about the pitch**, such as "only today", money asked for before the loan, or a charge with no amount.
 - **Let the phone ask.** Tap a question and the phone says it to the agent, including "You said 12%, but by my maths the real yearly rate is 25.3%."
@@ -137,5 +138,6 @@ No login, no database, no analytics. To limit usage, the server keeps a count pe
 - The rights cards are our plain-language summary of RBI's pages, read on 26 Dec 2026. They are not legal advice.
 - Warnings can miss things. No warning does not mean the offer is safe.
 - Speech to text can join two numbers said close together ("4,200, 24 months" became "4,224"), so check the numbers before you trust the result.
+- Monthly rates and fees told as a percentage are tested on written sentences, not yet on recordings. The live call may still take "2% a month" as 2% a year, so check the numbers it reads back. A rate above 10% is always taken as yearly.
 - Assumes equal monthly instalments, the first one a month after you get the money, with all fees paid upfront.
 - It shows what a loan costs. It does not tell you whether to take it.

@@ -146,3 +146,35 @@ test('saving first: the extra cost falls to nothing', () => {
   assert.equal(saveFirst(phone, 0).most, 6); assert.equal(saveFirst(phone, 6).keep, 1100); assert.equal(saveFirst(phone, 3).extra, 1100, 'a fixed fee stays');
   assert.equal(saveFirst({ principal: 1000 }, 3), null);
 });
+
+test('a rate said by the month is turned into a yearly rate', () => {
+  const rates = (t) => spokenNumbers(t).filter((s) => s.unit === 'rate').map((s) => s.n);
+  for (const t of ['1 लाख का लोन, 2% महीना flat, 12 महीने के लिए', 'a loan of 1 lakh at 2% per month flat for 12 months', '2 percent a month', '2% flat per month', '2% monthly 12 months', 'दो परसेंट हर महीने', '2% मासिक ब्याज',
+    '1 लाख का लोन, महीने का 2% ब्याज', 'monthly interest is 2%', 'ब्याज है 2 रुपये सैकड़ा', '50,000 का लोन महीने का 2%']) assert.deepEqual(rates(t), [24], t);
+  assert.deepEqual(rates('1.5% per month'), [18]);
+  // The month belongs to the EMI or the time, not to the rate.
+  for (const t of ['9% flat, 3000 a month', '9% monthly EMI 3000', '9% महीने की किस्त 3000', '9% महीना पाँच हज़ार', '3000 per month 9% interest', '3000 रुपये महीना 9% flat', '24 महीने 9%', '9% 24 months', '9% सालाना', '9% per annum, monthly 3000', 'महीने की EMI नहीं पता, 9% है']) assert.deepEqual(rates(t), [9], t);
+  assert.deepEqual(rates('12% हर महीने'), [12]); // 144% a year is far likelier a slip of the tongue
+  // Whichever way the AI labels it, the offer gets the yearly rate and says where it came from.
+  const said = '1 लाख का लोन, 2% महीना flat, 12 महीने के लिए', ai = { ...none, principal: 1e5, months: 12 };
+  for (const rate of [2, 24]) { const r = interpret(said, { ...ai, rate }); assert.deepEqual([r.offer.rate, r.monthly, r.ask], [24, 2, {}]); near(calculate(r.offer).realRate, 41.7); }
+  assert.equal(interpret('1 लाख, 12% flat, 12 महीने', { ...ai, rate: 12 }).monthly, undefined);
+  assert.deepEqual(answersFor('rate', 'दो परसेंट महीना'), [24]);
+});
+
+test('a processing fee said as a percentage is worked out in rupees', () => {
+  const ai = { ...none, principal: 1e5, rate: 12, months: 24 };
+  for (const t of ['1 लाख, 12% flat, 24 महीने, 2% प्रोसेसिंग फीस', '1 लाख, 12% flat, 24 महीने, प्रोसेसिंग फीस 2%', '1 lakh at 12% flat for 24 months, processing fee is 2%', '1 lakh, 12% flat, 24 months and a 2% processing charge'])
+    for (const rate of [12, 2]) { const r = interpret(t, { ...ai, rate }); assert.deepEqual([r.offer.rate, r.offer.fee, r.ask], [12, 2000, {}], t); }
+  const both = interpret('1 लाख, 12% flat, 24 महीने, फीस 2%, बीमा 1500', { ...ai, insurance: 1500 });
+  assert.equal(both.offer.fee, 3500); assert.deepEqual(both.fees, { processing: 2000, insurance: 1500 });
+  // The fee word belongs to another number, or there is no fee.
+  for (const t of ['1 लाख, 9% प्रोसेसिंग फीस 500, 24 महीने', '1 लाख, 500 processing fee 9% flat, 24 महीने', '1 लाख, 9% processing fee नहीं, 24 महीने', '1 लाख, 9% है प्रोसेसिंग फीस नहीं है, 24 महीने']) assert.equal(interpret(t, { ...ai, rate: 9 }).offer.rate, 9, t);
+  assert.deepEqual([answersFor('fee', '2%', 1e5), answersFor('fee', 'दो परसेंट प्रोसेसिंग फीस', 50000), answersFor('fee', '2%'), answersFor('fee', '2500', 1e5)], [[2000], [1000], [], [2500]]);
+  // Loan amount still unsure: the fee is asked too.
+  assert.equal(interpret('1 लाख, नहीं 2 लाख, 12% flat, 24 महीने, फीस 2%', ai).offer.fee, null);
+});
+
+test('typed amounts: lakh, thousand, years, short forms and Indian digits', () => {
+  for (const [field, text, want] of [['principal', '1.5 lakh', 150000], ['principal', '1.5L', 150000], ['principal', '50k', 50000], ['principal', '2 lacs', 200000], ['principal', '50 hazaar', 50000], ['principal', '१,५०,०००', 150000], ['months', '2 years', 24], ['months', '2 saal', 24], ['months', '18 mahine', 18], ['emi', '5 हज़ार', 5000]]) assert.equal(answersFor(field, text)[0], want, text);
+});

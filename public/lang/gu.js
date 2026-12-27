@@ -66,6 +66,7 @@ export default {
  "speakAgain": "ફરીથી બોલો",
  "enterNumber": "નંબર લખો અથવા બોલો.",
  "oddNumber": "આ નંબર કંઈક ખોટો લાગે છે.",
+ "monthly": "મહિને {0}% એટલે વર્ષે {1}%",
  "units": [
   "કરોડ",
   "લાખ",

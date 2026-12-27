@@ -42,11 +42,13 @@ Someone at a phone shop or on a call with a loan agent, who hears "only 12%" and
 
 ## Measured results
 
-Real API calls on 26 Dec 2026. The voices are clear computer voices in 11 languages, so expect real speech to do worse. Run them yourself with the server on and a key set (they use Sarvam credits).
+Real API calls on 26 and 27 Dec 2026. The voices are clear computer voices in 11 languages, so expect real speech to do worse. Run them yourself with the server on and a key set (they use Sarvam credits).
 
 | What | Tested with | Result |
 |---|---|---|
 | Spoken offers | 33 recordings, five runs (`test/live.mjs`) | 164 of 165 fully right. The other one asked for the rate instead of guessing |
+| Spoken offers in a noisy place | The same 33 through phone-quality sound, with three other agents talking in the background (`NOISE=5 node test/live.mjs`) | Background 15 or 10 dB quieter: 66 of 66 right. 5 dB quieter: 32 right, 1 asked. Just as loud as the speaker: 17 right, 12 asked, 4 wrong |
+| Photos of paper offers | Four sample papers turned into phone-style photos: careful, tilted and dim, or very dark and blurry (`test/live-papers.mjs`, three runs) | Careful and tilted: 24 of 24 right. Very dark: 3 right, 7 asked or wanted a clearer photo, 2 showed 24.4% where the answer is 24.2% |
 | Offers in a different language from the screen | The same 33 | 33 right. This test found a bug first: "2-year loan" was read as 2 months. Fixed |
 | Voice notes in WhatsApp's format | The same 33, converted | 33 right. Two needed a second try because Sarvam was busy |
 | "What if" questions | 55 spoken (`test/live-ask.mjs`) | 55 changed the right value. Usually 1.6 s, slowest 2.9 s |
@@ -86,7 +88,7 @@ promise -> POST /api/promise -> Dictate -> your message
 result -> POST /api/speak -> calculate() again on the server -> Bulbul v4    -> phone speaker
 ```
 
-**The AI never does the maths.** The practice agent's reply is thrown away if it contains any number, and a ready-made line is used. `interpret()` reads the numbers out of the transcript itself and drops any AI answer that was not actually spoken. `merge()` compares the two paper readers and asks you when they differ. `calculate()` then works out the monthly rate at which your instalments equal the money you really received, times 12. This is the method behind the APR in RBI's Key Facts Statement, and a test checks it against RBI's published example (₹20,000 loan, 17.07%).
+**The AI never does the maths.** The practice agent's reply is thrown away if it contains any number, and a ready-made line is used. `interpret()` reads the numbers out of the transcript itself and drops any AI answer that was not actually spoken. `merge()` compares the two paper readers. A paper can prove itself: ₹90,000 at 9.5% flat for 36 months must be ₹3,213 a month, so a reader whose numbers fit is trusted over one that slipped a row. If neither fits, the app asks you, or asks for a clearer photo. `calculate()` then works out the monthly rate at which your instalments equal the money you really received, times 12. This is the method behind the APR in RBI's Key Facts Statement, and a test checks it against RBI's published example (₹20,000 loan, 17.07%).
 
 More detail: open [`docs/architecture.html`](docs/architecture.html) in a browser.
 
@@ -113,8 +115,8 @@ No login, no database, no analytics. To limit usage, the server keeps a count pe
 ## Limitations
 
 - The live call was tested with computer voices from a computer, not yet on a real phone. Each visitor gets 4 calls a day.
-- Tested with one person's voice and with computer-generated voices. Other people, accents and noisy rooms are not tested yet.
-- Paper reading is tested on sample papers as files, not on photos taken with a phone. Handwriting, crumpled paper and long PDFs are not tested yet.
+- Tested with one person's voice and with computer-generated voices. Background talk was mixed in by computer. Other people, accents and real noisy rooms are not tested yet.
+- Paper reading is tested on sample papers and on photos imitated by computer (tilt, blur, shadow, noise), not yet on photos taken with a phone. Handwriting, crumpled paper and long PDFs are not tested yet.
 - The Tamil and Bengali [demo](https://asli-rate.vercel.app/demo-ta.mp4) [videos](https://asli-rate.vercel.app/demo-bn.mp4) are dubs of our earlier demo, made by Sarvam Content Studio and not yet checked by native speakers. The main video shows the real app with sample offers and computer voices. Waits are shortened and it is sped up by 8%.
 - Voice notes are tested as WhatsApp-format files made from computer voices, in Chrome. Older iPhones may not open WhatsApp's format.
 - Text in Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia was translated by AI (`scripts/translate.mjs`). Our tests check that no number is lost, but no native speaker has checked the wording yet.

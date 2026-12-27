@@ -6,6 +6,7 @@ import { POST } from '../api/call.js';
 import { AGENT, say } from '../lib/voices.js';
 import { addLine } from '../public/call.js';
 import { calculate } from '../public/loan.js';
+if (process.env.NODE_TEST_CONTEXT) process.exit(); // a plain `node --test` must not spend credits
 
 const YES = { hi: 'हाँ, सही है।', en: 'Yes, that is right.', bn: 'হ্যাঁ, ঠিক আছে।', mr: 'हो, बरोबर आहे.', te: 'అవును, సరైనదే.', ta: 'ஆமா, சரிதான்.', gu: 'હા, બરાબર છે.', kn: 'ಹೌದು, ಸರಿ ಇದೆ.', ml: 'അതെ, ശരിയാണ്.', pa: 'ਹਾਂ ਜੀ, ਠੀਕ ਹੈ।', od: 'ହଁ, ଠିକ୍ ଅଛି।' };
 const NAME = { hi: 'Hindi', en: 'English', bn: 'Bengali', mr: 'Marathi', te: 'Telugu', ta: 'Tamil', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Punjabi', od: 'Odia' };

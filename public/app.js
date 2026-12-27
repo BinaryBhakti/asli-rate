@@ -295,7 +295,7 @@ function understood(d) { offer = d.offer; options = d.ask; heard = d.transcript;
 function flatLesson() {
   const real = el('strong', { className: 'was' }), told = el('output', {}), time = el('output', {});
   const slide = (label, min, max, step, value, out) => {
-    const input = el('input', { type: 'range', min, max, step, value, oninput: () => draw() });
+    const input = el('input', { type: 'range', ariaLabel: label, min, max, step, value, oninput: () => draw() }); // the <output> takes the row's label
     return { input, row: el('label', {}, el('span', {}, label), out, input) };
   };
   const rate = slide(T.agentSays, 6, 30, 1, 12, told), months = slide(T.timeToPay, 6, 60, 6, 24, time);
@@ -673,7 +673,7 @@ function comparison() {
 function canWait() {
   const r = calculate(offer), most = Math.min(saveFirst(offer, 0).most, 36);
   const time = el('output', {}), cost = el('strong', {}), keep = el('p', { className: 'sum' }), split = el('p', { className: 'heard' }), hear = el('div', {});
-  const input = el('input', { type: 'range', min: 0, max: most, step: 1, value: Math.min(3, most), oninput: () => draw(), onchange: () => voice() });
+  const input = el('input', { type: 'range', ariaLabel: T.saveFor, min: 0, max: most, step: 1, value: Math.min(3, most), oninput: () => draw(), onchange: () => voice() });
   const draw = () => {
     const n = +input.value, s = saveFirst(offer, n);
     time.textContent = n ? T.months(n) : T.saveNow; input.setAttribute('aria-valuetext', time.textContent);

@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+if (process.env.NODE_TEST_CONTEXT) process.exit(); // a plain `node --test` must not spend credits
 
 const [base = 'http://localhost:3000', ...only] = process.argv.slice(2);
 const WANT = [{ principal: 1e5, months: 24, rate: 12, type: 'flat', fee: 2500 }, { principal: 18000, months: 6, emi: 3000, rate: 0, fee: 1100 }, { principal: 1e5, months: 24, rate: 16, type: 'reducing' }];

@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { calculate } from '../public/loan.js';
+if (process.env.NODE_TEST_CONTEXT) process.exit(); // a plain `node --test` must not spend credits
 
 const base = process.argv[2] ?? 'http://localhost:3000', run = promisify(execFile);
 const WANT = { '1-loan-kfs': 17.1, '2-bike-loan': 22.25, '3-hindi-letter': 24.17, '4-phone-emi': 11.46 };

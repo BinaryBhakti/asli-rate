@@ -2,6 +2,7 @@
 // Start the server first, then: node --env-file=.env.local test/live-bargain.mjs [http://localhost:3000] [bn ta ...]
 import { ALL } from '../lib/text.js';
 import { SPEAKER, say } from '../lib/voices.js';
+if (process.env.NODE_TEST_CONTEXT) process.exit(); // a plain `node --test` must not spend credits
 
 const [base = 'http://localhost:3000', ...only] = process.argv.slice(2);
 // The app's own lines in every language, and looser ways of saying them.

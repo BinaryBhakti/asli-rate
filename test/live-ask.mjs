@@ -2,6 +2,7 @@
 // node --env-file=.env.local test/live-ask.mjs [http://localhost:3000] [hi ta ...]      (uses Sarvam credits)
 import { ALL } from '../lib/text.js';
 import { SPEAKER, say } from '../lib/voices.js';
+if (process.env.NODE_TEST_CONTEXT) process.exit(); // a plain `node --test` must not spend credits
 
 const args = process.argv.slice(2), base = args.find((a) => a.startsWith('http')) ?? 'http://localhost:3000', only = args.filter((a) => ALL[a]);
 const offer = { principal: 100000, months: 24, emi: null, rate: 12, type: 'flat', fee: 3500, insurance: 1500 };

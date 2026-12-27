@@ -20,6 +20,16 @@ Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EM
 6. Tap **Voice note**, then the sample. It is a Tamil agent; hear the same offer in your language.
 7. Change the language at the top right. All 11 work the same way.
 
+## The five judging questions, and where to look
+
+| Question | What to check |
+|---|---|
+| Does it work? | Open the [live site](https://asli-rate.vercel.app) and tap **Try a sample offer**. Then see [Measured results](#measured-results), misses included, or run `npm test` (44 tests, no key needed) |
+| Is Sarvam at the heart? | [Eleven products](#sarvam-products-used), each with one job and a link to its code. Listening, reading papers, speaking, bargaining and the live call all run on them |
+| Is it useful? | It turns a spoken "only 12%" into 25.3% and ₹27,500 extra, then shows how to pay less: ₹3,720 by saving for 3 months first, up to ₹11,024 from one change by the agent |
+| Is it a fresh idea? | EMI calculators need you to know the numbers. Asli Rate starts from what the agent *said*, asks for what they left out, and lets you practise the argument aloud |
+| Is it easy to use? | One answer first, everything else one tap away. 11 languages, no login. 23 screens checked at phone and laptop size for text contrast, button size, heading order and names for screen readers |
+
 ## Who it is for
 
 Someone at a phone shop or on a call with a loan agent, who hears "only 12%" and has a minute to decide. Lenders must show the true yearly rate in a Key Facts Statement, but the pitch comes first and is spoken. Asli Rate starts from what was *said*, in the language it was said in.

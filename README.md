@@ -4,7 +4,7 @@
 
 Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EMI. Both hide what the loan really costs. With Asli Rate you say the offer in your own language, show a photo of it, or type it. The app asks for anything you left out, then shows the real yearly rate and the extra rupees you will pay, before you sign. Then you can slide to see what saving up first would keep in your pocket, practise bargaining the offer down, out loud, and ask for every promise in writing.
 
-**Try it: [asli-rate.vercel.app](https://asli-rate.vercel.app)** · [demo video, 100 seconds](https://asli-rate.vercel.app/demo.mp4) · Sarvam Year-End Hackathon 2026, track **Save More Money**
+**Try it: [asli-rate.vercel.app](https://asli-rate.vercel.app)** · [demo video, 2 minutes](https://asli-rate.vercel.app/demo.mp4) · Sarvam Year-End Hackathon 2026, track **Save More Money**
 
 | Say it | See the real rate | Can it wait? | Ask "what if?" | Practise bargaining | Get it in writing |
 |---|---|---|---|---|---|
@@ -130,7 +130,7 @@ No login, no database, no analytics. To limit usage, the server keeps a count pe
 - The live call was tested with computer voices from a computer, not yet on a real phone. Each visitor gets 4 calls a day.
 - Tested with one person's voice and with computer-generated voices. Background talk was mixed in by computer. Other people, accents and real noisy rooms are not tested yet.
 - Paper reading is tested on sample papers and on photos imitated by computer (tilt, blur, shadow, noise), not yet on photos taken with a phone. Handwriting, crumpled paper and long PDFs are not tested yet.
-- The Tamil and Bengali [demo](https://asli-rate.vercel.app/demo-ta.mp4) [videos](https://asli-rate.vercel.app/demo-bn.mp4) are dubs of our earlier demo, made by Sarvam Content Studio and not yet checked by native speakers. The main video shows the real app with sample offers and computer voices. Waits are shortened and it is sped up by 8%.
+- The Tamil and Bengali [demo](https://asli-rate.vercel.app/demo-ta.mp4) [videos](https://asli-rate.vercel.app/demo-bn.mp4) are dubs of an earlier demo that shows the old layout, made by Sarvam Content Studio and not yet checked by native speakers. The main video shows the real app and its real answers, with sample offers and computer voices. Waits and some of the talk are cut, and it is sped up by 8%.
 - Voice notes are tested as WhatsApp-format files made from computer voices, in Chrome. Older iPhones may not open WhatsApp's format.
 - Text in Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia was translated by AI (`scripts/translate.mjs`). Our tests check that no number is lost, but no native speaker has checked the wording yet.
 - The bargaining agent is practice. A real agent may refuse.

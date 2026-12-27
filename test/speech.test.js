@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { question, speech } from '../lib/speech.js';
+import { question, speech, waited } from '../lib/speech.js';
 import { AGENT, SPEAKER } from '../lib/voices.js';
 import { ALL, voiceLang } from '../lib/text.js';
 
@@ -31,4 +31,10 @@ test('only our own questions can be spoken', () => {
   assert.equal(question('en', 0), ALL.en.asks[0]);
   for (const bad of [9, 'length', 'read this', {}, null]) assert.equal(question('en', bad, loan) ?? null, null);
   assert.equal(question('en', 'challenge', { principal: 'x' }), null);
+});
+
+test('saving first is spoken from our own maths', () => {
+  assert.equal(waited('en', loan, 3), 'If you save for 3 months first, you will have 15,500 rupees of your own, and 3,720 rupees stay in your pocket.');
+  for (const months of [0, 21, 2.5, '3', null]) assert.equal(waited('en', loan, months), null);
+  assert.equal(waited('en', { ...loan, principal: null }, 3), null);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answersFor, apr, calculate, cheaperAtHigherRate, interpret, spokenNumbers } from '../public/loan.js';
+import { answersFor, apr, calculate, cheaperAtHigherRate, interpret, saveFirst, spokenNumbers } from '../public/loan.js';
 
 const near = (a, b, d = 0.05) => assert.ok(Math.abs(a - b) < d, `${a} is not close to ${b}`);
 const none = { principal: null, rate: null, months: null, fee: null, emi: null };
@@ -134,4 +134,15 @@ test('"2-year loan" is 24 months, not 2', () => {
   const text = 'Take ₹1 lakh, sir. Interest is only 12% flat. Easy 2-year installments. Just a small processing fee of ₹2500.';
   const { offer, ask } = interpret(text, { principal: 100000, rate: 12, months: 24, fee: 2500, emi: null, insurance: null });
   assert.deepEqual([offer.months, ask], [24, {}]);
+});
+
+test('saving first: the extra cost falls to nothing', () => {
+  const o = { principal: 100000, months: 24, rate: 12, type: 'flat', fee: 3500, emi: null }, full = calculate(o);
+  assert.equal(saveFirst(o, 0).extra, full.extra); assert.equal(saveFirst(o, 0).keep, 0); assert.equal(saveFirst(o, 0).most, 20);
+  // The same sum the long way: borrow the rest at the same rate, time and fee.
+  for (const n of [1, 3, 10, 18]) { const s = saveFirst(o, n), rest = calculate({ ...o, principal: s.loan }); assert.ok(Math.abs(s.extra - rest.extra) < 1e-6, `${n} months`); assert.ok(Math.abs(s.keep + s.extra - full.extra) < 1e-6); }
+  const all = saveFirst(o, 20); assert.equal(all.loan, 0); assert.equal(all.extra, 0); assert.equal(all.keep, full.extra);
+  const phone = { principal: 18000, months: 6, rate: 0, emi: 3000, fee: 1100 };
+  assert.equal(saveFirst(phone, 0).most, 6); assert.equal(saveFirst(phone, 6).keep, 1100); assert.equal(saveFirst(phone, 3).extra, 1100, 'a fixed fee stays');
+  assert.equal(saveFirst({ principal: 1000 }, 3), null);
 });

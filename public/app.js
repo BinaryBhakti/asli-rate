@@ -1,6 +1,6 @@
 import { MOVES, TURNS, offerAfter } from './bargain.js';
 import { startCall } from './call.js';
-import { calculate, cheaperAtHigherRate } from './loan.js';
+import { calculate, cheaperAtHigherRate, saveFirst } from './loan.js';
 import { LINK, rightsFor } from './rights.js';
 import { LANGUAGES, TEXT, loadText } from './strings.js';
 import { whatIf } from './whatif.js';
@@ -635,6 +635,25 @@ function comparison(r) {
     el('p', {}, T.why), el('p', { className: 'heard' }, T.fair));
 }
 
+// "Can it wait?": slide to save first, and watch the extra cost fall to nothing.
+function canWait(r) {
+  const most = Math.min(saveFirst(offer, 0).most, 36);
+  if (r.extra < 1 || most < 2) return null;
+  const time = el('output', {}), cost = el('strong', {}), keep = el('p', { className: 'sum' }), split = el('p', { className: 'heard' }), hear = el('div', {});
+  const input = el('input', { type: 'range', min: 0, max: most, step: 1, value: Math.min(3, most), oninput: () => draw(), onchange: () => voice() });
+  const draw = () => {
+    const n = +input.value, s = saveFirst(offer, n);
+    time.textContent = n ? T.months(n) : T.saveNow; input.setAttribute('aria-valuetext', time.textContent);
+    cost.textContent = rupees(s.extra); keep.textContent = T.saveKeep(rupees(s.keep)); keep.classList.toggle('off', s.keep < 1);
+    split.textContent = s.loan < 1 ? T.saveAll(T.months(n), T.months(offer.months)) : T.saveSplit(rupees(s.own), rupees(s.loan)); split.classList.toggle('off', !n);
+  };
+  const voice = () => { stopVoice?.(); hear.replaceChildren(...(+input.value ? [speaker(T.listen, say({ offer, months: +input.value })).talk] : [])); };
+  draw(); voice();
+  return el('section', { className: 'save' }, el('h2', {}, T.saveTitle), el('p', { className: 'hint' }, T.saveLead(rupees(r.emi))),
+    el('div', { className: 'lab' }, el('label', {}, el('span', {}, T.saveFor), time, input), el('p', { ariaLive: 'polite' }, T.cost, cost)),
+    keep, split, hear, el('p', { className: 'heard' }, T.saveNote));
+}
+
 // Two real offers side by side.
 function versus(r) {
   const most = Math.max(r.extra, other.r.extra, 1), low = r.realRate < other.r.realRate ? r : other.r;
@@ -682,7 +701,7 @@ function result() {
       el('div', { className: 'key' }, el('span', {}, `${T.loan} ${rupees(offer.principal)}`), el('span', {}, `${T.cost} ${rupees(r.extra)}`)),
       el('p', { className: 'heard' }, T.instalment(rupees(r.emi), offer.months)),
       offer.fee == null && el('p', { className: 'note' }, T.feeWarn)),
-    other ? versus(r) : comparison(r),
+    other ? versus(r) : comparison(r), canWait(r),
     el('div', { className: 'before' }, noteDub(),
       stop.length > 0 && el('section', { className: 'stop' }, el('h2', {}, T.signsTitle), el('ul', {}, stop.map((k) => el('li', {}, el('strong', {}, T.signs[k][0]), T.signs[k][1])))),
       terms.length > 0 && el('section', {}, el('h2', {}, T.termsTitle), el('ul', { className: 'asks' }, terms.map(([k, v]) => el('li', {}, el('span', {}, el('strong', {}, `${T[k]}: `), v))))),

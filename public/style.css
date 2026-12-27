@@ -183,9 +183,9 @@ section > .asks { margin-bottom: 0; }
   .home .play { grid-template-columns: 1fr auto; align-items: center; padding: 2.5rem 3rem; } .play .cta { width: auto; padding-inline: 2rem; } .play h2 { font-size: 2.25rem; }
   .home .flat { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; } .flat h2, .how h2 { font-size: 2.25rem; } .flat p { font-size: 1.25rem; } .lab { margin: 0; }
   .how ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; } .how p { max-width: 44rem; }
-  main.result { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto 1fr; column-gap: 5rem; align-content: start; padding-top: 2rem; }
+  main.result { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 5rem; align-content: start; padding-top: 2rem; }
   .result .reveal { margin: 0; padding: 0 0 2rem; } .reveal canvas { width: 34rem; height: 34rem; right: -9rem; top: -9rem; }
-  .result .before { grid-column: 2; grid-row: 1 / 3; } .result .before section:first-child h2 { margin-top: 0; }
+  .result .before { grid-column: 2; grid-row: 1 / span 3; } .result .save { grid-column: 1; } .result .before section:first-child h2 { margin-top: 0; }
   .result .compare { grid-column: 1; } .result .compare h2 { margin-top: 1rem; }
   header { padding-inline: max(1.5rem, calc((100vw - 65rem) / 2)); }
 }
@@ -219,3 +219,7 @@ textarea { width: 100%; margin-top: 1.5rem; padding: 1rem 1.25rem; border: 0; bo
 .lines li { max-width: 85%; padding: .7rem 1rem .5rem; border-radius: 1.125rem; background: var(--paper); justify-self: start; } .lines .mine { justify-self: end; background: var(--ink); color: #fff; }
 .lines strong { display: block; font-size: .9375rem; }
 .call .big { position: sticky; bottom: 0; margin-top: 1rem; padding: .75rem 0; background: var(--bg); } .lines li { scroll-margin-bottom: 7rem; }
+
+/* can it wait? */
+.save .lab { margin: 1.25rem 0; color: var(--ink); } .save .lab label { margin-bottom: .5rem; }
+.save .lab p { flex-wrap: wrap; } .save .lab strong { margin-left: auto; font-size: 2.75rem; } .save .sum { color: var(--note); } .save .off { visibility: hidden; } .save .talk { margin: 1rem 0; }

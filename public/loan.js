@@ -53,6 +53,15 @@ export function cheaperAtHigherRate(o, result) {
   return other.extra < result.extra * 0.95 ? { rate, extra: other.extra } : null;
 }
 
+// "Can it wait?": put the instalment aside for some months first, then borrow only the rest at the same rate, time and fee.
+export function saveFirst(o, months) {
+  const r = calculate(o);
+  if (r.realRate == null) return null;
+  const own = Math.min(o.principal, r.emi * months), loan = o.principal - own, fee = o.fee ?? 0;
+  const extra = loan < 1 ? 0 : ((r.extra - fee) * loan) / o.principal + fee;
+  return { most: Math.ceil(o.principal / r.emi - 1e-9), own, loan, extra, keep: r.extra - extra };
+}
+
 // ---- Reading numbers out of a transcript ----
 
 // Drop the nukta and level common spelling variants, so हज़ार/हजार, पाँच/पांच and पन्द्रह/पंद्रह compare equal.

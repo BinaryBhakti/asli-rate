@@ -13,8 +13,8 @@ Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EM
 ## One-minute tour (no microphone, no login)
 
 1. Open the site and tap **Try a sample offer**. The agent said 12%. The real rate is 25.3%.
-2. Scroll to **Can it wait?** and slide. Put the same EMI aside for 5 months first and ₹6,200 stays in your pocket. Slide to 20 months and the whole amount is yours, sooner than the 24 months the loan takes.
-3. Scroll to **What if…?** and tap "What if I skip the insurance?" The rate moves to 23.7%. Type your own: "What if I can only pay 4,000 a month?"
+2. Tap **Can it wait?** under the result and slide. Put the same EMI aside for 5 months first and ₹6,200 stays in your pocket. Slide to 20 months and the whole amount is yours, sooner than the 24 months the loan takes.
+3. Tap **What if…?** and tap "What if I skip the insurance?" The rate moves to 23.7%. Type your own: "What if I can only pay 4,000 a month?"
 4. Tap **Ask for it in writing** to see the message a borrower can send the agent.
 5. Go back to the start and tap **Bargain with the agent**. Ask for everything and the rate falls to 14.0%.
 6. Tap **Voice note**, then the sample. It is a Tamil agent; hear the same offer in your language.

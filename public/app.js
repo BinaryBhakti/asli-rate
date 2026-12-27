@@ -690,7 +690,8 @@ function result() {
   const terms = Object.entries(paper?.terms ?? {}).filter(([, v]) => v);
   const asks = T.asks.map((t, i) => [t, { ask: i }]);
   if (told != null && worse) asks.unshift([T.challenge(told, real), { ask: 'challenge', offer }]);
-  const sent = el('span', {}, T.share);
+  const sent = el('span', {}, T.share), saving = canWait(r);
+  const jump = (to, name) => button('pick', () => { const h = document.querySelector(`.${to} h2`); h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); }, name);
   screen('result', title, result,
     el('section', { className: 'reveal' }, canvas, title, shared && el('p', { className: 'told' }, T.shared),
       told != null && el('p', { className: 'told' }, `${T.told} `, worse ? el('s', {}, `${told}%`) : `${told}%`),
@@ -700,8 +701,9 @@ function result() {
       el('div', { className: 'bar', ariaHidden: 'true' }, el('i', { style: `flex:${portion}` }), r.extra >= 1 && el('i', { style: `flex:${1 - portion}` })),
       el('div', { className: 'key' }, el('span', {}, `${T.loan} ${rupees(offer.principal)}`), el('span', {}, `${T.cost} ${rupees(r.extra)}`)),
       el('p', { className: 'heard' }, T.instalment(rupees(r.emi), offer.months)),
-      offer.fee == null && el('p', { className: 'note' }, T.feeWarn)),
-    other ? versus(r) : comparison(r), canWait(r),
+      offer.fee == null && el('p', { className: 'note' }, T.feeWarn),
+      el('div', { className: 'picks jump' }, saving && jump('save', T.saveTitle), jump('what', T.whatTitle), jump('rights', T.rightsTitle))),
+    other ? versus(r) : comparison(r), saving,
     el('div', { className: 'before' }, noteDub(),
       stop.length > 0 && el('section', { className: 'stop' }, el('h2', {}, T.signsTitle), el('ul', {}, stop.map((k) => el('li', {}, el('strong', {}, T.signs[k][0]), T.signs[k][1])))),
       terms.length > 0 && el('section', {}, el('h2', {}, T.termsTitle), el('ul', { className: 'asks' }, terms.map(([k, v]) => el('li', {}, el('span', {}, el('strong', {}, `${T[k]}: `), v))))),

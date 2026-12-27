@@ -223,3 +223,4 @@ textarea { width: 100%; margin-top: 1.5rem; padding: 1rem 1.25rem; border: 0; bo
 /* can it wait? */
 .save .lab { margin: 1.25rem 0; color: var(--ink); } .save .lab label { margin-bottom: .5rem; }
 .save .lab p { flex-wrap: wrap; } .save .lab strong { margin-left: auto; font-size: 2.75rem; } .save .sum { color: var(--note); } .save .off { visibility: hidden; } .save .talk { margin: 1rem 0; }
+.jump { margin-top: 1.25rem; } .result h2 { scroll-margin-top: 1.5rem; } .result h2:focus { outline: none; }

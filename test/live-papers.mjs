@@ -1,5 +1,6 @@
 // Turns four made-up papers into phone-style photos and reads them through the real API. Uses Sarvam credits; not part of `npm test`.
 // Needs ffmpeg. Start the server first, then: node test/live-papers.mjs [http://localhost:3000]
+// Costs about ₹12. The public site allows 5 papers a minute for one visitor, so run it locally.
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';

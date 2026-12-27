@@ -1,4 +1,4 @@
-import { limited } from '../lib/limit.js';
+import { counter } from '../lib/limit.js';
 import { merge, printed } from '../lib/paper.js';
 import { fail, sarvam } from '../lib/sarvam.js';
 import { voiceLang } from '../lib/text.js';
@@ -11,6 +11,9 @@ const FIELDS = {
   foreclosure: s('Charge for repaying or closing the loan early, as printed'), late_fee: s('Penalty for a late EMI, as printed'),
 };
 const LANGUAGE = { hinglish: 'hi-IN' };
+
+// A page costs about ₹1, ten times a spoken offer, so papers have their own smaller limit.
+const few = counter({ minute: 5, day: 20, everyone: 60 });
 
 // Document AI: made for papers, reads PDFs too. A job that takes a few seconds.
 async function documentAI(file, lang) {
@@ -56,7 +59,7 @@ export async function POST(request) {
     const form = await request.formData().catch(() => null);
     const file = form?.get('file'), lang = form?.get('lang') ?? 'hi';
     if (!(file instanceof Blob) || !/^(image\/(jpeg|png)|application\/pdf)$/.test(file.type) || !file.size || file.size > 4_000_000) return fail(400, 'bad-file');
-    const wait = limited(request);
+    const wait = few(request);
     if (wait) return fail(429, wait);
     const tries = await Promise.allSettled([documentAI(file, lang), ...(file.type === 'application/pdf' ? [] : [gemma(file).catch((e) => { if (e instanceof SyntaxError) return gemma(file); throw e; })])]); // one retry for a cut-off reply
     const reads = tries.filter((t) => t.status === 'fulfilled' && t.value && typeof t.value === 'object').map((t) => t.value);

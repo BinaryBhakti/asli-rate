@@ -27,3 +27,15 @@ test('each kind of use is counted on its own', () => {
   assert.equal(dubs(from('a'), start + 60_000), null); assert.equal(dubs(from('a'), start + 120_000), 'limit');
   assert.equal(dubs(from('b'), start), null); assert.equal(dubs(from('c'), start), 'limit');
 });
+
+test('papers cost more, so one visitor can send only a few', async () => {
+  const { POST } = await import('../api/read.js'), real = globalThis.fetch, log = console.error;
+  let sent = 0;
+  globalThis.fetch = async () => { sent++; return new Response('{}', { status: 500 }); }; console.error = () => {};
+  try {
+    const send = () => { const form = new FormData(); form.set('file', new Blob(['%PDF'], { type: 'application/pdf' })); return POST(new Request('http://x', { method: 'POST', body: form, headers: { 'x-real-ip': 'p' } })); };
+    for (let i = 0; i < 5; i++) assert.equal((await send()).status, 502);
+    const last = await send();
+    assert.equal(last.status, 429); assert.equal((await last.json()).error, 'busy'); assert.equal(sent, 5, 'a refused paper never reaches Sarvam');
+  } finally { globalThis.fetch = real; console.error = log; }
+});

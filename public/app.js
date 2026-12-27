@@ -32,14 +32,22 @@ const ICON = {
   phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>',
   share: '<path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',
   down: '<path d="M6 9.5l6 6 6-6"/>',
+  go: '<path d="M9.5 6l6 6-6 6"/>',
+  wait: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/>',
+  what: '<path d="M4 8h8.500M17.500 8H20M4 16h2.500M11.500 16H20"/><circle cx="15" cy="8" r="2.500"/><circle cx="9" cy="16" r="2.500"/>',
+  bars: '<path d="M6 20V9M12 20V4M18 20v-7"/>',
+  asks: '<path d="M4 5h16v11.500h-8.500L7.500 20v-3.500H4z"/>',
+  write: '<path d="M6 3.500h8l4 4v13H6zM9 12h6M9 16h4"/>',
+  rights: '<path d="M12 3.500l7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z"/>',
   done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
 
 let offer, skipped, options, heard, alsoHeard, example, trail, signs, paper, note;
 let other = null; // the first of two offers, when comparing
+let seen = '', menuY = 0, going = false; // the result already announced, where its menu was, and whether we are going back
 function reset() {
   offer = { principal: null, months: null, emi: null, rate: null, type: null, fee: null };
-  skipped = new Set(); options = {}; heard = ''; alsoHeard = []; example = false; trail = []; signs = []; paper = null; note = null;
+  skipped = new Set(); options = {}; heard = ''; alsoHeard = []; example = false; trail = []; signs = []; paper = null; note = null; seen = ''; menuY = 0;
 }
 
 // ---- tiny DOM helper: strings always become text, never HTML ----
@@ -76,7 +84,7 @@ langButton.onclick = () => {
       langs.close();
       try { await useLanguage(code); } catch { live.textContent = T.fail.net; return; }
       try { localStorage.setItem('lang', code); } catch { /* not remembered, still works */ }
-      trail.pop()();
+      redraw();
     }, name);
     b.lang = tag; b.setAttribute('aria-pressed', code === lang);
     return b;
@@ -87,7 +95,7 @@ langs.onclick = (e) => { if (e.target === langs) langs.close(); };
 
 function screen(name, title, draw, ...kids) {
   cancelRecording(); stopVoice?.(); reading?.abort(); hangUp?.();
-  if (trail.at(-1) !== draw) trail.push(draw);
+  if (trail.at(-1) !== draw && trail.push(draw) > 1 && !going) history.pushState(null, ''); // so the phone's own back button works too
   const dark = name.startsWith('result');
   document.body.className = dark ? 'dark' : '';
   document.querySelector('meta[name=theme-color]').content = dark ? '#1d1038' : '#ffb81c';
@@ -99,7 +107,17 @@ function screen(name, title, draw, ...kids) {
   scrollTo(0, 0);
   if (trail.length > 1) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
 }
-back.onclick = () => { trail.pop(); trail.pop()(); };
+const redraw = () => { going = true; trail.pop()(); going = false; };
+back.onclick = () => history.back();
+// shortcut: the browser's forward button also goes back one screen, change it if anyone needs forward
+addEventListener('popstate', () => {
+  if (location.hash) return; // a shared link, start() handles it
+  if (trail.length > 1) { trail.pop(); redraw(); } else history.back();
+});
+
+// One tappable line: what it is and what it does.
+const tool = (name, title, line, go) => button('tool', go, icon(name), el('span', {}, el('strong', {}, title), line), icon('go'));
+const tools = (title, ...rows) => el('section', { className: 'tools' }, el('h2', {}, title), rows);
 
 // ---- banknote rosette ----
 function rosette(canvas, colour, level = 0) {
@@ -222,6 +240,7 @@ function countUp(number, from, to) {
 
 // ---- screens ----
 function home() {
+  if (example) other = null; // a sample comparison ends here
   reset();
   const title = el('h1', {}, T.homeTitle), lead = el('p', { className: 'lead' }, other ? T.comparing(other.r.realRate.toFixed(1), rupees(other.r.extra)) : T.homeLead);
   const canvas = el('canvas', {}), middle = el('span', {}, icon('mic'));
@@ -242,13 +261,18 @@ function home() {
   }), canvas, middle);
   mic.setAttribute('aria-label', T.micLabel);
   const say = el('ul', { className: 'say', hidden: true }, T.say.map((t) => el('li', {}, t)));
-  const links = el('div', { className: 'ways' }, Object.assign(button('talk', call, icon('phone'), el('span', {}, T.callGo)), { id: 'callgo', hidden: !canCall }), button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', voiceNote, icon('sound'), el('span', {}, T.noteGo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
+  const links = el('div', { className: 'ways' }, button('talk', photo, icon('camera'), el('span', {}, T.photo)), button('talk', () => next(), icon('type'), el('span', {}, T.type)));
+  const trying = (draw) => () => { sampleOffer(); draw(); };
+  const features = el('section', { className: 'features' }, !other && el('h2', {}, T.featuresTitle), !other && el('p', {}, T.featuresLead), el('div', {},
+    tools(T.groups.check, Object.assign(tool('phone', T.callGo, T.line.call, call), { id: 'callgo', hidden: !canCall }), tool('camera', T.photo, T.line.photo, photo), tool('sound', T.noteGo, T.line.note, voiceNote)),
+    !other && tools(T.groups.save, tool('wait', T.saveTitle, T.line.wait, trying(canWait)), tool('what', T.whatTitle, T.line.what, trying(whatIfs)), tool('bars', T.compareTwo, T.line.compare, sampleTwo)),
+    !other && tools(T.groups.sign, tool('asks', T.asksTitle, T.line.asks, trying(questions)), tool('write', T.writeGo, T.line.write, trying(inWriting)), tool('rights', T.rightsTitle, T.line.rights, trying(rights)))));
   const play = el('section', { className: 'play' }, el('div', {}, el('h2', {}, T.playTitle), el('p', {}, T.playLead)),
     el('div', {}, button('cta', () => { caught = 0; game(0); }, icon('sound'), T.playGo), button('link', bargain, T.bargainGo)));
-  const how = el('section', { className: 'how' }, el('h2', {}, T.howTitle), el('ol', {}, T.how.map((t) => el('li', {}, t))),
+  const how = el('section', { className: 'how' },
     el('p', {}, T.trust), el('a', { href: 'https://github.com/BinaryBhakti/asli-rate', target: '_blank', rel: 'noopener' }, T.source), ' ',
     el('a', { href: `demo${['ta', 'bn'].includes(lang) ? `-${lang}` : ''}.mp4`, target: '_blank', rel: 'noopener' }, T.watch));
-  const rest = [eg, links, play, flatLesson(), how];
+  const rest = [eg, links, features, play, flatLesson(), how];
   screen('home', title, home, el('div', { className: 'intro' }, title, lead, say), el('div', { className: 'stage' }, mic, note, eg), links, ...rest.slice(2));
   rosette(canvas, '#b46a00');
 }
@@ -256,6 +280,12 @@ function home() {
 // The offer the practice agent opens with, for anyone who has none.
 function sampleOffer() {
   offer = { principal: 1e5, months: 24, emi: null, rate: 12, type: 'flat', fee: 3500 }; paper = { fees: { processing: 2000, insurance: 1500 }, terms: {} }; example = true;
+  result();
+}
+function sampleTwo() {
+  sampleOffer();
+  other = { r: calculate(offer) }; paper = null;
+  offer = { principal: 1e5, months: 24, emi: null, rate: 16, type: 'reducing', fee: 0 };
   result();
 }
 // What we got from a spoken offer.
@@ -623,22 +653,25 @@ function stuck(r) {
   screen('q', title, draw, title, el('p', { className: 'lead' }, body), rows(), el('div', { className: 'foot' }, button('cta', result, T.again)));
 }
 
+// ---- the tools behind the result, one short screen each ----
+function toolScreen(draw, title, ...kids) {
+  const h = el('h1', {}, title);
+  screen('result-tool', h, draw, el('p', { className: 'round' }, [example && T.isExample, rupees(offer.principal), T.months(offer.months), `${T.realRate} ${calculate(offer).realRate.toFixed(1)}%`].filter(Boolean).map((t) => el('span', {}, t))), h, ...kids);
+}
+
 // "16% can be cheaper than 12%", worked out on this person's own loan.
-function comparison(r) {
-  const other = cheaperAtHigherRate(offer, r);
-  if (!other) return null;
+function comparison() {
+  const r = calculate(offer), higher = cheaperAtHigherRate(offer, r);
   const line = (cls, name, extra) => el('li', { className: cls },
     el('span', {}, name), el('strong', {}, T.more(rupees(extra))), el('i', { style: `width:${(extra / r.extra) * 100}%`, ariaHidden: 'true' }));
-  return el('section', { className: 'compare' },
-    el('h2', {}, T.cheaper(other.rate, offer.rate)),
-    el('ul', {}, line('yours', `${T.thisLoan}, ${offer.rate}%${offer.type ? ` ${offer.type}` : ''}`, r.extra), line('', `${other.rate}% reducing`, other.extra)),
-    el('p', {}, T.why), el('p', { className: 'heard' }, T.fair));
+  toolScreen(comparison, T.cheaper(higher.rate, offer.rate), el('section', { className: 'compare' },
+    el('ul', {}, line('yours', `${T.thisLoan}, ${offer.rate}%${offer.type ? ` ${offer.type}` : ''}`, r.extra), line('', `${higher.rate}% reducing`, higher.extra)),
+    el('p', {}, T.why), el('p', { className: 'heard' }, T.fair)));
 }
 
 // "Can it wait?": slide to save first, and watch the extra cost fall to nothing.
-function canWait(r) {
-  const most = Math.min(saveFirst(offer, 0).most, 36);
-  if (r.extra < 1 || most < 2) return null;
+function canWait() {
+  const r = calculate(offer), most = Math.min(saveFirst(offer, 0).most, 36);
   const time = el('output', {}), cost = el('strong', {}), keep = el('p', { className: 'sum' }), split = el('p', { className: 'heard' }), hear = el('div', {});
   const input = el('input', { type: 'range', min: 0, max: most, step: 1, value: Math.min(3, most), oninput: () => draw(), onchange: () => voice() });
   const draw = () => {
@@ -648,10 +681,29 @@ function canWait(r) {
     split.textContent = s.loan < 1 ? T.saveAll(T.months(n), T.months(offer.months)) : T.saveSplit(rupees(s.own), rupees(s.loan)); split.classList.toggle('off', !n);
   };
   const voice = () => { stopVoice?.(); hear.replaceChildren(...(+input.value ? [speaker(T.listen, say({ offer, months: +input.value })).talk] : [])); };
-  draw(); voice();
-  return el('section', { className: 'save' }, el('h2', {}, T.saveTitle), el('p', { className: 'hint' }, T.saveLead(rupees(r.emi))),
+  draw();
+  toolScreen(canWait, T.saveTitle, el('section', { className: 'save' }, el('p', { className: 'lead' }, T.saveLead(rupees(r.emi))),
     el('div', { className: 'lab' }, el('label', {}, el('span', {}, T.saveFor), time, input), el('p', { ariaLive: 'polite' }, T.cost, cost)),
-    keep, split, hear, el('p', { className: 'heard' }, T.saveNote));
+    keep, split, hear, el('p', { className: 'heard' }, T.saveNote)));
+  voice();
+}
+
+function questions() {
+  const r = calculate(offer), asks = T.asks.map((t, i) => [t, { ask: i }]);
+  if (offer.rate != null && r.realRate - offer.rate >= 0.1) asks.unshift([T.challenge(offer.rate, r.realRate.toFixed(1)), { ask: 'challenge', offer }]);
+  toolScreen(questions, T.before, el('p', { className: 'hint' }, icon('sound'), T.letPhoneAsk),
+    el('ul', { className: 'asks' }, asks.map(([t, body]) => el('li', {}, el('span', {}, `“${t}”`), speaker(T.letPhoneAsk, say(body), { className: 'ask', small: true }).talk))),
+    button('cta', inWriting, T.writeGo));
+}
+
+const printedTerms = () => Object.entries(paper?.terms ?? {}).filter(([, v]) => v);
+function finePrint() {
+  toolScreen(finePrint, T.termsTitle, el('ul', { className: 'asks' }, printedTerms().map(([k, v]) => el('li', {}, el('span', {}, el('strong', {}, `${T[k]}: `), v)))));
+}
+
+function rights() {
+  toolScreen(rights, T.rightsTitle, el('section', { className: 'rights' }, rightsFor(offer, signs, paper).map((k) => el('details', {}, el('summary', {}, T.rights[k][0]),
+    el('p', {}, T.rights[k][1]), el('a', { href: LINK[k], target: '_blank', rel: 'noopener' }, T.readRule))), el('p', { className: 'heard' }, T.rightsNote)));
 }
 
 // Two real offers side by side.
@@ -683,17 +735,15 @@ function result() {
   const r = calculate(offer);
   if (r.need || r.error) return stuck(r);
   const real = r.realRate.toFixed(1), told = offer.rate, worse = told == null || r.realRate - told >= 0.1;
+  const first = seen !== JSON.stringify(offer); // coming back from a tool, stay quiet and keep the place
   const canvas = el('canvas', { ariaHidden: 'true' }), number = el('span', { className: 'rate' }, `${real}%`);
   const title = el('h1', { className: 'sr' }, `${T.realRate} ${real}%`);
   const spoken = speaker(T.listen, say({ offer })), portion = offer.principal / (offer.principal + r.extra);
   const stop = [...(told === 0 && r.extra >= 1 ? ['free'] : []), ...signs];
-  const terms = Object.entries(paper?.terms ?? {}).filter(([, v]) => v);
-  const asks = T.asks.map((t, i) => [t, { ask: i }]);
-  if (told != null && worse) asks.unshift([T.challenge(told, real), { ask: 'challenge', offer }]);
-  const sent = el('span', {}, T.share), saving = canWait(r);
-  const jump = (to, name) => button('pick', () => { const h = document.querySelector(`.${to} h2`); h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); }, name);
+  const higher = cheaperAtHigherRate(offer, r), terms = printedTerms(), sent = el('span', {}, T.share);
+  const row = (name, head, line, draw) => tool(name, head, line, () => { menuY = scrollY; draw(); });
   screen('result', title, result,
-    el('section', { className: 'reveal' }, canvas, title, shared && el('p', { className: 'told' }, T.shared),
+    el('section', { className: 'reveal' }, canvas, title, (shared || example) && el('p', { className: 'told' }, shared ? T.shared : T.isExample),
       told != null && el('p', { className: 'told' }, `${T.told} `, worse ? el('s', {}, `${told}%`) : `${told}%`),
       el('p', { className: 'real' }, worse ? T.realRate : T.rateHonest, number),
       el('p', { className: 'extra' }, r.extra < 1 ? T.noExtra : T.extra(rupees(r.extra))),
@@ -702,21 +752,18 @@ function result() {
       el('div', { className: 'key' }, el('span', {}, `${T.loan} ${rupees(offer.principal)}`), el('span', {}, `${T.cost} ${rupees(r.extra)}`)),
       el('p', { className: 'heard' }, T.instalment(rupees(r.emi), offer.months)),
       offer.fee == null && el('p', { className: 'note' }, T.feeWarn),
-      el('div', { className: 'picks jump' }, saving && jump('save', T.saveTitle), jump('what', T.whatTitle), jump('rights', T.rightsTitle))),
-    other ? versus(r) : comparison(r), saving,
+      other && versus(r)),
     el('div', { className: 'before' }, noteDub(),
       stop.length > 0 && el('section', { className: 'stop' }, el('h2', {}, T.signsTitle), el('ul', {}, stop.map((k) => el('li', {}, el('strong', {}, T.signs[k][0]), T.signs[k][1])))),
-      terms.length > 0 && el('section', {}, el('h2', {}, T.termsTitle), el('ul', { className: 'asks' }, terms.map(([k, v]) => el('li', {}, el('span', {}, el('strong', {}, `${T[k]}: `), v))))),
-      el('section', {}, el('h2', {}, T.before), el('p', { className: 'hint' }, icon('sound'), T.letPhoneAsk), el('ul', { className: 'asks' }, asks.map(([t, body]) =>
-        el('li', {}, el('span', {}, `“${t}”`), speaker(T.letPhoneAsk, say(body), { className: 'ask', small: true }).talk)))),
-      button('cta', inWriting, T.writeGo),
-      whatIfs(),
-      el('section', { className: 'rights' }, el('h2', {}, T.rightsTitle), rightsFor(offer, signs, paper).map((k) => el('details', {}, el('summary', {}, T.rights[k][0]),
-        el('p', {}, T.rights[k][1]), el('a', { href: LINK[k], target: '_blank', rel: 'noopener' }, T.readRule))), el('p', { className: 'heard' }, T.rightsNote)),
-      el('div', { className: 'links' }, button('link', () => { other = other ? null : { r }; home(); }, other ? T.another : T.compareOffer), button('link', review, T.edit), !other && button('link', home, T.another)),
-      el('p', { className: 'fine' }, `${example ? `${T.isExample} ` : ''}${T.noAdvice} ${T.method}`)));
-  shared = false;
+      tools(T.groups.save, r.extra >= 1 && saveFirst(offer, 0).most > 1 && row('wait', T.saveTitle, T.line.wait, canWait), row('what', T.whatTitle, T.line.what, whatIfs),
+        higher && row('bars', T.whyTitle, T.cheaper(higher.rate, told), comparison)),
+      tools(T.groups.sign, row('asks', T.asksTitle, T.line.asks, questions), row('write', T.writeGo, T.line.write, inWriting),
+        terms.length > 0 && row('camera', T.termsTitle, terms.map(([k]) => T[k]).join(', '), finePrint), row('rights', T.rightsTitle, T.line.rights, rights)),
+      el('div', { className: 'links' }, button('link', () => { other = other ? null : { r }; example = false; home(); }, other ? T.another : T.compareOffer), button('link', review, T.edit), !other && button('link', home, T.another)),
+      el('p', { className: 'fine' }, `${T.noAdvice} ${T.method}`)));
+  shared = false; seen = JSON.stringify(offer);
   rosette(canvas, '#ffb81c');
+  if (!first) return scrollTo(0, menuY);
   if (heard) spoken.play(); // asked aloud, answered aloud
   if (worse) countUp(number, told ?? 0, r.realRate);
 }
@@ -767,9 +814,9 @@ function whatIfs() {
       if (res.ok) done(data, false); else failed(T.fail[data.error ?? (res.status === 429 ? 'busy' : 'other')] ?? T.fail.other);
     } catch { failed(T.fail.net); }
   } }, words, go);
-  return el('section', { className: 'what' }, el('h2', {}, T.whatTitle), el('p', { className: 'hint' }, T.whatLead),
+  toolScreen(whatIfs, T.whatTitle, el('section', { className: 'what' }, el('p', { className: 'lead' }, T.whatLead),
     el('div', { className: 'picks' }, common.filter(([fits]) => fits).map(([, question, change]) => button('pick', () => show(card(question, change)), question))),
-    talk, typed, problem, answer);
+    talk, typed, problem, answer));
 }
 
 // What was said, as a message to the agent. The person edits it and sends it themselves.

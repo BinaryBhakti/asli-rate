@@ -223,7 +223,7 @@ textarea { width: 100%; margin-top: 1.5rem; padding: 1rem 1.25rem; border: 0; bo
 .tools { margin-top: 1.25rem; padding: 1.35rem 1.25rem .35rem; border-radius: 1.75rem; background: var(--paper); } .features .tools { margin: 0; } .dark .tools { background: var(--ink-2); }
 .tools h2 { margin: 0 0 .6rem; font-size: 1.375rem; }
 .tool { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 4.5rem; padding: .8rem 0 .7rem; border: 0; border-top: 1px solid var(--rule); background: none; font-size: 1.0625rem; line-height: 1.35; text-align: left; cursor: pointer; }
-.tool span { flex: 1; min-width: 0; } .tool strong { display: block; font-size: 1.1875rem; font-weight: 700; }
+.tool span { flex: 1; min-width: 0; text-wrap: balance; } .tool strong { display: block; font-size: 1.1875rem; font-weight: 700; }
 .tool > svg { margin-top: -.2rem; } .dark .tool > svg:first-child { color: var(--note); } .tool > svg:last-child { width: 1.1rem; transition: translate .15s; }
 @media (hover: hover) { .tool:hover > svg:last-child { translate: .25rem; } }
 

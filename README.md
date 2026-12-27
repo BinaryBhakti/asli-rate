@@ -1,6 +1,6 @@
 # Asli Rate
 
-**The agent said 12%. The real rate is 24.2%.**
+**The agent said 12%. The real rate is 25.3%.**
 
 Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EMI. Both hide what the loan really costs. With Asli Rate you say the offer in your own language, show a photo of it, or type it. The app asks for anything you left out, then shows the real yearly rate and the extra rupees you will pay, before you sign. Then you can slide to see what saving up first would keep in your pocket, practise bargaining the offer down, out loud, and ask for every promise in writing.
 
@@ -12,7 +12,7 @@ Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EM
 
 ## One-minute tour (no microphone, no login)
 
-1. Open the site and tap **Try a sample offer**. The agent said 12%. The real rate is 25.3%. Under the answer are the tools, one short screen each.
+1. Open the site and tap **Try a sample offer**. The agent said 12%. The real rate is 25.3%. Under the answer, **Pay less** shows what you could save on this loan: ₹3,720 if you save for 3 months first, or up to ₹11,024 if the agent changes one thing.
 2. Tap **Can it wait?** under the result and slide. Put the same EMI aside for 5 months first and ₹6,200 stays in your pocket. Slide to 20 months and the whole amount is yours, sooner than the 24 months the loan takes.
 3. Go back, open **What if…?** and tap "What if I skip the insurance?" The rate moves to 23.7%. Type your own: "What if I can only pay 4,000 a month?"
 4. Go back and open **Ask for it in writing** to see the message a borrower can send the agent.
@@ -33,10 +33,11 @@ Someone at a phone shop or on a call with a loan agent, who hears "only 12%" and
 - **Show the paper.** A photo, screenshot or PDF. It finds the processing fee and insurance in the small print, and lists the early-repayment and late-EMI charges in your language.
 - **Check a voice note.** Pick the audio the agent sent on WhatsApp. If it is in another language, hear it again in yours, in a computer voice.
 - **Ask "what if?"** "What if I skip the insurance?", "What if I can only pay 4,000 a month?" Say it, type it or tap it, and the real rate moves from 25.3% to 23.7%. It warns you when a lower rate still costs more rupees.
+- **What you could save, in rupees.** The result page shows it for this loan: what saving up for 3 months keeps with you, and the most that one change by the agent would save. Tap either one to see how.
 - **Can it wait?** Slide to put the same EMI aside for a few months first, then borrow only the rest. The extra cost falls as you slide, down to ₹0, and the app can say it aloud. It assumes the same rate, time and fees.
 - **Real yearly rate, extra rupees and EMI**, spoken aloud in your language.
 - **Warnings about the pitch**, such as "only today", money asked for before the loan, or a charge with no amount.
-- **Let the phone ask.** Tap a question and the phone says it to the agent, including "You said 12%, but by my maths the real yearly rate is 24.2%."
+- **Let the phone ask.** Tap a question and the phone says it to the agent, including "You said 12%, but by my maths the real yearly rate is 25.3%."
 - **Get it in writing.** A ready message for WhatsApp with the numbers you were told and a request for the KFS. You can speak anything else the agent promised, and edit the message. You send it; the app never does.
 - **Your rights.** Short RBI rules that fit your offer, each with its link.
 - **Compare two offers**, and **send the result** to family as a link. The numbers are in the part of the link that browsers do not send to any server.

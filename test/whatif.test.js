@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculate } from '../public/loan.js';
-import { clean, whatIf } from '../public/whatif.js';
+import { clean, whatIf, worthAsking } from '../public/whatif.js';
 
 const flat = { principal: 100000, months: 24, emi: null, rate: 12, type: 'flat', fee: 3500 }, fees = { processing: 2000, insurance: 1500 };
 const phone = { principal: 24000, months: 8, emi: 3000, rate: 0, type: null, fee: 999 };
@@ -39,4 +39,13 @@ test('nonsense from the agent is dropped, never shown', () => {
   assert.deepEqual(clean(null), {});
   for (const c of [{}, { months: 24 }, { down_payment: 100000 }, { charges: 200000 }]) assert.equal(whatIf(flat, fees, c).error, 'cant', JSON.stringify(c));
   assert.equal(whatIf(phone, {}, { rate_type: 'flat' }).error, 'cant');
+});
+
+test('the menu promises only a saving that What if? then shows, biggest first', () => {
+  const asks = worthAsking(flat, fees);
+  assert.deepEqual(asks.map((x) => x.ask), ['reducing', 'fee', 'insurance']);
+  for (const { change, saves } of asks) { const x = whatIf(flat, fees, change); assert.equal(saves, x.was.extra - x.r.extra); }
+  assert.equal(Math.round(asks[0].saves), 11024);
+  assert.deepEqual(worthAsking(phone, {}).map((x) => x.ask), ['fee']);
+  assert.deepEqual(worthAsking({ ...flat, rate: 16, type: 'reducing', fee: 0 }, {}), []); // an honest loan: nothing to promise
 });

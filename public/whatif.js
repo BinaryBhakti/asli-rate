@@ -21,6 +21,15 @@ function interest(o) {
   return { rate: apr(o.principal, o.emi, o.months), type: 'reducing' };
 }
 
+// What this person could ask the agent to change, the biggest saving first.
+export function worthAsking(offer, fees) {
+  const insurance = fees.insurance ?? 0;
+  return [[insurance > 0, 'insurance', { insurance: 0 }], [offer.fee > insurance, 'fee', { charges: 0 }], [offer.type === 'flat' && offer.rate > 0, 'reducing', { rate_type: 'reducing' }]]
+    .filter(([fits]) => fits)
+    .map(([, ask, change]) => { const x = whatIf(offer, fees, change); return { ask, change, saves: x.error ? 0 : x.was.extra - x.r.extra }; })
+    .filter((x) => x.saves >= 1).sort((a, b) => b.saves - a.saves);
+}
+
 // { error: 'cant' | 'insurance' } or the new offer with both results. `fees` = the parts we know, like { insurance: 1500 }.
 export function whatIf(offer, fees, change) {
   const c = clean(change), o = { ...offer }, parts = { ...fees }, has = (k) => c[k] != null;

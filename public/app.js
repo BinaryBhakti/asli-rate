@@ -3,7 +3,7 @@ import { startCall } from './call.js';
 import { calculate, cheaperAtHigherRate, saveFirst } from './loan.js';
 import { LINK, rightsFor } from './rights.js';
 import { LANGUAGES, TEXT, loadText } from './strings.js';
-import { whatIf } from './whatif.js';
+import { whatIf, worthAsking } from './whatif.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('app'), back = $('back'), live = $('live'), langs = $('langs'), langButton = $('lang');
@@ -742,6 +742,7 @@ function result() {
   const stop = [...(told === 0 && r.extra >= 1 ? ['free'] : []), ...signs];
   const higher = cheaperAtHigherRate(offer, r), terms = printedTerms(), sent = el('span', {}, T.share);
   const row = (name, head, line, draw) => tool(name, head, line, () => { menuY = scrollY; draw(); });
+  const early = saveFirst(offer, 3), ask = worthAsking(offer, paper?.fees ?? {})[0];
   screen('result', title, result,
     el('section', { className: 'reveal' }, canvas, title, (shared || example) && el('p', { className: 'told' }, shared ? T.shared : T.isExample),
       told != null && el('p', { className: 'told' }, `${T.told} `, worse ? el('s', {}, `${told}%`) : `${told}%`),
@@ -755,7 +756,8 @@ function result() {
       other && versus(r)),
     el('div', { className: 'before' }, noteDub(),
       stop.length > 0 && el('section', { className: 'stop' }, el('h2', {}, T.signsTitle), el('ul', {}, stop.map((k) => el('li', {}, el('strong', {}, T.signs[k][0]), T.signs[k][1])))),
-      tools(T.groups.save, r.extra >= 1 && saveFirst(offer, 0).most > 1 && row('wait', T.saveTitle, T.line.wait, canWait), row('what', T.whatTitle, T.line.what, whatIfs),
+      tools(T.groups.save, r.extra >= 1 && early.most > 1 && row('wait', T.saveTitle, early.most > 3 && early.keep >= 1 ? T.waitKeeps(T.months(3), rupees(early.keep)) : T.line.wait, canWait),
+        row('what', T.whatTitle, ask ? T.askSaves(rupees(ask.saves)) : T.line.what, whatIfs),
         higher && row('bars', T.whyTitle, T.cheaper(higher.rate, told), comparison)),
       tools(T.groups.sign, row('asks', T.asksTitle, T.line.asks, questions), row('write', T.writeGo, T.line.write, inWriting),
         terms.length > 0 && row('camera', T.termsTitle, terms.map(([k]) => T[k]).join(', '), finePrint), row('rights', T.rightsTitle, T.line.rights, rights)),
@@ -792,8 +794,8 @@ function whatIfs() {
   };
   const show = (...cards) => { problem.textContent = ''; answer.replaceChildren(...cards); };
   const half = offer.months > 12 ? 12 : offer.months > 6 ? 6 : 12;
-  const common = [[insurance > 0, T.whatAsk.insurance, { insurance: 0 }], [offer.fee > (insurance ?? 0), T.whatAsk.fee, { charges: 0 }],
-    [offer.type === 'flat' && offer.rate > 0, T.whatAsk.reducing, { rate_type: 'reducing' }], [half !== offer.months, T.whatAsk.months(T.months(half)), { months: half }]];
+  const common = worthAsking(offer, fees).map(({ ask, change }) => [T.whatAsk[ask], change]);
+  if (half !== offer.months) common.push([T.whatAsk.months(T.months(half)), { months: half }]);
   const idle = () => { talk.classList.remove('live'); talk.disabled = go.disabled = false; label.textContent = T.whatTalk; };
   const wait = () => { talk.classList.remove('live'); talk.disabled = go.disabled = true; label.textContent = T.thinking; problem.textContent = ''; };
   const failed = (text) => { idle(); problem.textContent = text; };
@@ -815,7 +817,7 @@ function whatIfs() {
     } catch { failed(T.fail.net); }
   } }, words, go);
   toolScreen(whatIfs, T.whatTitle, el('section', { className: 'what' }, el('p', { className: 'lead' }, T.whatLead),
-    el('div', { className: 'picks' }, common.filter(([fits]) => fits).map(([, question, change]) => button('pick', () => show(card(question, change)), question))),
+    el('div', { className: 'picks' }, common.map(([question, change]) => button('pick', () => show(card(question, change)), question))),
     talk, typed, problem, answer));
 }
 

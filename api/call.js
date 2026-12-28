@@ -2,7 +2,7 @@ import { counter } from '../lib/limit.js';
 import { fail } from '../lib/sarvam.js';
 
 // A call costs ₹3.50 a minute and lasts up to 3 minutes (set on the agent).
-const few = counter({ minute: 2, day: 4, everyone: 20 });
+const few = counter({ minute: 2, day: 10, everyone: 20 });
 
 const ready = () => Boolean(process.env.SARVAM_VOICE_KEY && process.env.SARVAM_VOICE_APP);
 

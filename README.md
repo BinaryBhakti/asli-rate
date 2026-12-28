@@ -2,9 +2,9 @@
 
 **The agent said 12%. The real rate is 25.3%.**
 
-Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EMI. Both hide what the loan really costs. With Asli Rate you say the offer in your own language, show a photo of it, or type it. The app asks for anything you left out, then shows the real yearly rate and the extra rupees you will pay, before you sign. Then you can slide to see what saving up first would keep in your pocket, practise bargaining the offer down, out loud, and ask for every promise in writing.
+Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EMI. Both hide what the loan really costs. With Asli Rate you say the offer in your own language, show a photo of it, or type it. The app asks for anything you left out, then shows the real yearly rate and the extra rupees you will pay, before you sign. Then you can slide to see what saving up first would keep in your pocket, set a monthly reminder from 1 January to do it, practise bargaining the offer down, out loud, and ask for every promise in writing.
 
-**Try it: [asli-rate.vercel.app](https://asli-rate.vercel.app)** · [demo video, 2 minutes](https://asli-rate.vercel.app/demo.mp4) · Sarvam Year-End Hackathon 2026, track **Save More Money**
+**Try it: [asli-rate.vercel.app](https://asli-rate.vercel.app)** · [demo video, 2 minutes](https://asli-rate.vercel.app/demo.mp4) · [set it up in a minute](#run-it) · Sarvam Year-End Hackathon 2026, track **Save More Money**
 
 | Say it | See the real rate | Can it wait? | Ask "what if?" | Practise bargaining | Get it in writing |
 |---|---|---|---|---|---|
@@ -13,7 +13,7 @@ Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EM
 ## One-minute tour (no microphone, no login)
 
 1. Open the site and tap **Try a sample offer**. The agent said 12%. The real rate is 25.3%. Under the answer, **Pay less** shows what you could save on this loan: ₹3,720 if you save for 3 months first, or up to ₹11,024 if the agent changes one thing.
-2. Tap **Can it wait?** under the result and slide. Put the same EMI aside for 5 months first and ₹6,200 stays in your pocket. Slide to 20 months and the whole amount is yours, sooner than the 24 months the loan takes.
+2. Tap **Can it wait?** under the result and slide. Put the same EMI aside for 5 months first and ₹6,200 stays in your pocket. Slide to 20 months and the whole amount is yours, sooner than the 24 months the loan takes. Tap **Remind me from 1 January** and the plan becomes a New Year resolution in your own calendar.
 3. Go back, open **What if…?** and tap "What if I skip the insurance?" The rate moves to 23.7%. Type your own: "What if I can only pay 4,000 a month?"
 4. Go back and open **Ask for it in writing** to see the message a borrower can send the agent.
 5. Go back to the first page. **What you can do here** lists every feature. Below it, tap **Bargain with the agent**. Ask for everything and the rate falls to 14.0%.
@@ -24,9 +24,9 @@ Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EM
 
 | Question | What to check |
 |---|---|
-| Does it work? | Open the [live site](https://asli-rate.vercel.app) and tap **Try a sample offer**. Then see [Measured results](#measured-results), misses included, or run `npm test` (48 tests, no key needed) |
+| Does it work? | Open the [live site](https://asli-rate.vercel.app) and tap **Try a sample offer**. Then see [Measured results](#measured-results), misses included, or run `npm test` (51 tests, no key needed) |
 | Is Sarvam at the heart? | [Eleven products](#sarvam-products-used), each with one job and a link to its code. Listening, reading papers, speaking, bargaining and the live call all run on them |
-| Is it useful? | It turns a spoken "only 12%" into 25.3% and ₹27,500 extra, then shows how to pay less: ₹3,720 by saving for 3 months first, up to ₹11,024 from one change by the agent |
+| Is it useful? | It turns a spoken "only 12%" into 25.3% and ₹27,500 extra, then shows how to pay less: ₹3,720 by saving for 3 months first, up to ₹11,024 from one change by the agent. A monthly calendar reminder helps you keep the saving going |
 | Is it a fresh idea? | EMI calculators need you to know the numbers. Asli Rate starts from what the agent *said*, asks for what they left out, and lets you practise the argument aloud |
 | Is it easy to use? | One answer first, everything else one tap away. 11 languages, no login. 23 screens checked at phone and laptop size for text contrast, button size, heading order and names for screen readers |
 
@@ -44,7 +44,7 @@ Someone at a phone shop or on a call with a loan agent, who hears "only 12%" and
 - **Check a voice note.** Pick the audio the agent sent on WhatsApp. If it is in another language, hear it again in yours, in a computer voice.
 - **Ask "what if?"** "What if I skip the insurance?", "What if I can only pay 4,000 a month?" Say it, type it or tap it, and the real rate moves from 25.3% to 23.7%. It warns you when a lower rate still costs more rupees.
 - **What you could save, in rupees.** The result page shows it for this loan: what saving up for 3 months keeps with you, and the most that one change by the agent would save. Tap either one to see how.
-- **Can it wait?** Slide to put the same EMI aside for a few months first, then borrow only the rest. The extra cost falls as you slide, down to ₹0, and the app can say it aloud. It assumes the same rate, time and fees.
+- **Can it wait?** Slide to put the same EMI aside for a few months first, then borrow only the rest. The extra cost falls as you slide, down to ₹0, and the app can say it aloud. It assumes the same rate, time and fees. **Remind me from 1 January** makes a calendar file with one reminder a month for the months you chose. It is made on your phone and sent nowhere.
 - **"2% a month" is not 2%.** A rate told by the month is shown as the yearly rate it is, 24%, and a fee told as "2%" is worked out in rupees. Typing "1.5 lakh", "50k" or "2 years" works too.
 - **Real yearly rate, extra rupees and EMI**, spoken aloud in your language.
 - **Warnings about the pitch**, such as "only today", money asked for before the loan, or a charge with no amount.
@@ -109,13 +109,17 @@ More detail: open [`docs/architecture.html`](docs/architecture.html) in a browse
 
 ## Run it
 
-Needs Node 22 or newer. There are no packages to install.
+Needs [Node 22](https://nodejs.org) or newer. There are no packages to install.
 
 ```bash
+git clone https://github.com/BinaryBhakti/asli-rate.git
+cd asli-rate
 cp .env.example .env.local   # then add your Sarvam API key
 npm test
 npm run dev                  # http://localhost:3000
 ```
+
+Without a key you can still try the sample offer, type an offer, slide "Can it wait?" and compare two offers. Speaking, reading papers and the spoken answers need the key.
 
 "What if?" needs its agent on your Sarvam account: run `node --env-file=.env.local scripts/agent.mjs` once and put the ID it prints in `.env.local`.
 
@@ -129,13 +133,14 @@ No login, no database, no analytics. To limit usage, the server keeps a count pe
 
 ## Limitations
 
-- The live call was tested with computer voices from a computer, not yet on a real phone. Each visitor gets 4 calls a day.
+- The live call was tested with computer voices from a computer, not yet on a real phone. Each network address gets 10 calls a day, and everyone together 20.
 - Tested with one person's voice and with computer-generated voices. Background talk was mixed in by computer. Other people, accents and real noisy rooms are not tested yet.
 - Paper reading is tested on sample papers and on photos imitated by computer (tilt, blur, shadow, noise), not yet on photos taken with a phone. Handwriting, crumpled paper and long PDFs are not tested yet.
 - The Tamil and Bengali [demo](https://asli-rate.vercel.app/demo-ta.mp4) [videos](https://asli-rate.vercel.app/demo-bn.mp4) are dubs of an earlier demo that shows the old layout, made by Sarvam Content Studio and not yet checked by native speakers. The main video shows the real app and its real answers, with sample offers and computer voices. Waits and some of the talk are cut, and it is sped up by 8%.
 - Voice notes are tested as WhatsApp-format files made from computer voices, in Chrome and in the iPhone's browser engine on a computer. Older iPhones may not open WhatsApp's format.
+- The calendar file was checked with a separate calendar reader and downloaded in Chrome and in the iPhone's browser engine. It was not yet opened on a real phone.
 - Not yet tried on a real iPhone. The app is written to run from iOS 15.4 up, but only today's engine was tested.
-- Text in Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia was translated by AI (`scripts/translate.mjs`). Our tests check that no number is lost, but no native speaker has checked the wording yet.
+- Text in Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia was translated by AI (`scripts/translate.mjs`). Our tests check that no number is lost, and that a number never comes with its unit twice ("12 months months", a mistake we found and fixed in six languages), but no native speaker has checked the wording yet.
 - The bargaining agent is practice. A real agent may refuse.
 - The rights cards are our plain-language summary of RBI's pages, read on 26 Dec 2026. They are not legal advice.
 - Warnings can miss things. No warning does not mean the offer is safe.

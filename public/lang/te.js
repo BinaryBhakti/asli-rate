@@ -1,4 +1,4 @@
-// Made by scripts/translate.mjs with Gemma 4 on Sarvam Token Factory. Not yet checked by a native speaker.
+// Made by scripts/translate.mjs with Gemma 4 on Sarvam Token Factory, with a few lines corrected later. Not yet checked by a native speaker.
 export default {
  "name": "Asli Rate",
  "back": "వెనక్కి వెళ్ళండి",
@@ -328,7 +328,7 @@ export default {
   "insurance": "నేను ఇన్సూరెన్స్ తీసుకోకపోతే ఏమవుతుంది?",
   "fee": "ఒకవేళ ప్రాసెసింగ్ ఫీజు లేకపోతే ఏమవుతుంది?",
   "reducing": "రేటు flat కాకుండా reducing అయితే ఏమవుతుంది?",
-  "months": "నేను {0} నెలల్లో తిరిగి చెల్లిస్తే ఏమవుతుంది?"
+  "months": "తిరిగి చెల్లించే సమయం {0} అయితే?"
  },
  "whatLess": "మీరు మొత్తం మీద {0} తక్కువ చెల్లిస్తారు.",
  "whatMore": "మీరు మొత్తం మీద {0} ఎక్కువ చెల్లిస్తారు.",
@@ -344,9 +344,12 @@ export default {
  "saveFor": "ముందుగా పొదుపు చేయండి",
  "saveNow": "ఈరోజే లోన్ తీసుకోండి",
  "saveSplit": "{0} మీ సొంత డబ్బు, కేవలం {1} మాత్రమే లోన్ తీసుకోండి.",
- "saveAll": "{0}లో మొత్తం డబ్బు మీ సొంతం. లోన్‌కు {1} పడుతుంది.",
+ "saveAll": "{0} పొదుపు చేస్తే మొత్తం డబ్బు మీ సొంతం. లోన్‌కు {1} పడుతుంది.",
  "saveKeep": "{0} మీ జేబులోనే ఉంటుంది",
  "saveNote": "రేటు, సమయం మరియు ఫీజులు మారవు అని దీని అర్థం. మీరు ఆగేలోపు వస్తువు ధర మారవచ్చు.",
+ "remind": "{0} నుండి గుర్తు చేయండి",
+ "remindHow": "ఇప్పుడు ఫైల్ తెరిచి క్యాలెండర్‌లో చేర్చండి: {0}, నెలకు ఒకసారి గుర్తు చేస్తుంది.",
+ "remindTitle": "{0} పక్కన పెట్టండి",
  "noteGo": "వాయిస్ నోట్",
  "noteTitle": "వాయిస్ నోట్‌ను చెక్ చేయండి",
  "noteLead": "ఏజెంట్ ఆఫర్‌ను వాయిస్ నోట్‌గా పంపారా? ఆ ఆడియో ఫైల్‌ను సెలెక్ట్ చేయండి. 30 సెకన్ల వరకు ఉండాలి.",

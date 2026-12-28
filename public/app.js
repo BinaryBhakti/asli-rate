@@ -1,6 +1,7 @@
 import { MOVES, TURNS, offerAfter } from './bargain.js';
 import { startCall } from './call.js';
 import { answersFor, calculate, cheaperAtHigherRate, saveFirst } from './loan.js';
+import { firstOfNext, reminders } from './remind.js';
 import { LINK, rightsFor } from './rights.js';
 import { LANGUAGES, TEXT, loadText } from './strings.js';
 import { whatIf, worthAsking } from './whatif.js';
@@ -691,7 +692,14 @@ function canWait() {
     cost.textContent = rupees(s.extra); keep.textContent = T.saveKeep(rupees(s.keep)); keep.classList.toggle('off', s.keep < 1);
     split.textContent = s.loan < 1 ? T.saveAll(T.months(n), T.months(offer.months)) : T.saveSplit(rupees(s.own), rupees(s.loan)); split.classList.toggle('off', !n);
   };
-  const voice = () => { stopVoice?.(); hear.replaceChildren(...(+input.value ? [speaker(T.listen, say({ offer, months: +input.value })).talk] : [])); };
+  const day = firstOfNext().toLocaleDateString(`${LANGUAGES[lang][1]}-IN-u-nu-latn`, { day: 'numeric', month: 'long' });
+  const remind = () => {
+    const file = reminders({ title: T.remindTitle(rupees(r.emi)), notes: `${split.textContent} ${keep.textContent}\n${location.origin}`, months: +input.value });
+    el('a', { href: URL.createObjectURL(new Blob([file], { type: 'text/calendar' })), download: 'asli-rate.ics' }).click();
+    how.textContent = live.textContent = T.remindHow(T.months(+input.value));
+  };
+  const how = el('p', { className: 'heard' });
+  const voice = () => { stopVoice?.(); how.textContent = ''; hear.replaceChildren(...(+input.value ? [el('div', { className: 'ways' }, speaker(T.listen, say({ offer, months: +input.value })).talk, button('talk hear', remind, icon('wait'), el('span', {}, T.remind(day)))), how] : [])); };
   draw();
   toolScreen(canWait, T.saveTitle, el('section', { className: 'save' }, el('p', { className: 'lead' }, T.saveLead(rupees(r.emi))),
     el('div', { className: 'lab' }, el('label', {}, el('span', {}, T.saveFor), time, input), el('p', { ariaLive: 'polite' }, T.cost, cost)),

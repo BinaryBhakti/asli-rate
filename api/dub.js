@@ -4,7 +4,7 @@ import { fail } from '../lib/sarvam.js';
 import { ALL, voiceLang } from '../lib/text.js';
 
 // Dubbing costs ₹40 a minute, far more than anything else here.
-const few = counter({ minute: 2, day: 2, everyone: 5 });
+const few = counter({ minute: 2, day: 4, everyone: 5 });
 
 // A voice note -> { job }. Then { job } -> {} while it is being made, or { url }. It takes about a minute, longer than one request should.
 export async function POST(request) {

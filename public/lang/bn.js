@@ -1,4 +1,4 @@
-// Made by scripts/translate.mjs with Gemma 4 on Sarvam Token Factory, with a few lines corrected later. Not yet checked by a native speaker.
+// Made by scripts/translate.mjs with Gemma 4 on Sarvam Token Factory, with lines corrected later. Not yet checked by a native speaker.
 export default {
  "name": "Asli Rate",
  "back": "পিছনে যান",
@@ -60,7 +60,7 @@ export default {
  "unknown": "জানি না",
  "noFee": "কোনো ফি নেই",
  "feeUnknown": "ফি-র কথা বলেনি",
- "next": "সামনে",
+ "next": "পরবর্তী",
  "speak": "বলে জানান",
  "speakLive": "শুনছি, বলা হয়ে গেলে চাপুন",
  "speakAgain": "আরেকবার বলুন",
@@ -216,7 +216,7 @@ export default {
   ],
   "vague": [
    "ছোটখাটো চার্জের কথা বলেছে, কিন্তু কত টাকা তা বলেনি",
-   "সব চার্জের পরিমাণ লিখে নিন।"
+   "সব চার্জের পরিমাণ লিখিতভাবে নিন।"
   ],
   "sure": [
    "কোনো যাচাই ছাড়াই লোন দেওয়ার কথা বলছে",
@@ -268,7 +268,7 @@ export default {
  "realAgent": "এই এজেন্টটি কাল্পনিক। আসল এজেন্ট হয়তো মানা করতে পারে, কিন্তু জিজ্ঞেস করা আপনার অধিকার।",
  "bargainAgain": "আবার দরাদরি করুন",
  "writeGo": "লিখিতভাবে চান",
- "writeTitle": "কথাগুলো লিখে নিন",
+ "writeTitle": "কথাগুলো লিখিতভাবে নিন",
  "writeLead": "এই মেসেজটি এজেন্টকে পাঠান। পাঠানোর আগে আপনি এটি বদলে নিতে পারেন।",
  "writeAdd": "এজেন্ট আর কী কথা দিয়েছে, তা বলুন",
  "writeSend": "WhatsApp-এ খুলুন",
@@ -339,11 +339,11 @@ export default {
  "whatNoIns": "এই অফারে আলাদা কোনো ইন্স্যুরেন্সের কথা আমরা জানি না।",
  "waitKeeps": "আগে {0} জমান, {1} আপনার কাছেই থাকবে।",
  "askSaves": "একটা বদল করলেই আপনার {0} বাঁচতে পারে।",
- "saveTitle": "একটু অপেক্ষা করবেন?",
+ "saveTitle": "একটু অপেক্ষা করা যায়?",
  "saveLead": "আগে প্রতি মাসে {0} করে জমিয়ে রাখুন। দেখুন, বাড়তি খরচ কতটা কমে যায়।",
- "saveFor": "আগে সঞ্চয় করুন",
- "saveNow": "আজই লোন নিন",
- "saveSplit": "{0} আপনার নিজের, আর লোন নিন শুধু {1}।",
+ "saveFor": "আগে সঞ্চয়",
+ "saveNow": "আজ লোন নিলে",
+ "saveSplit": "{0} আপনার নিজের, আর লোন শুধু {1}।",
  "saveAll": "{0} জমালেই পুরো টাকাটা আপনার। লোনে {1} লাগে।",
  "saveKeep": "{0} আপনার পকেটেই থাকবে",
  "saveNote": "এটা ধরে নেওয়া হয়েছে যে রেট, সময় আর ফি একই থাকবে। অপেক্ষা করলে জিনিসের দাম বদলে যেতে পারে।",

@@ -28,6 +28,11 @@ test('a slot already brings its own unit, so no "12 months months" or "₹500 ru
   }
 });
 
+test('"Can it wait?" shows both costs and never tells anyone to borrow', () => {
+  const ORDER = /लोन लें|loan lein|লোন নিন|લોન લો$|लोन घ्या|ਹੀ ਲੋਨ ਲਓ|ଲୋନ୍ ନିଅନ୍ତୁ|வாங்கவும்|తీసుకోండి|ತಗೊಳ್ಳಿ|എടുക്കൂ/;
+  for (const [code, t] of Object.entries(ALL)) for (const line of [t.saveNow, t.saveSplit('₹1', '₹2')]) assert.doesNotMatch(line, ORDER, code);
+});
+
 test('no text pattern that leaves older iPhones with a blank page', () => {
   const folder = new URL('../public/', import.meta.url); // Safari before 16.4 cannot read (?<= and (?<!, and then runs none of the file
   for (const f of readdirSync(folder, { recursive: true }).filter((f) => f.endsWith('.js'))) assert.doesNotMatch(readFileSync(new URL(f, folder), 'utf8'), /\(\?<[=!]/, f);

@@ -24,7 +24,7 @@ Loan agents and phone shops in India often quote a "flat" rate or a "no cost" EM
 
 | Question | What to check |
 |---|---|
-| Does it work? | Open the [live site](https://asli-rate.vercel.app) and tap **Try a sample offer**. Then see [Measured results](#measured-results), misses included, or run `npm test` (51 tests, no key needed) |
+| Does it work? | Open the [live site](https://asli-rate.vercel.app) and tap **Try a sample offer**. Then see [Measured results](#measured-results), misses included, or run `npm test` (52 tests, no key needed) |
 | Is Sarvam at the heart? | [Eleven products](#sarvam-products-used), each with one job and a link to its code. Listening, reading papers, speaking, bargaining and the live call all run on them |
 | Is it useful? | It turns a spoken "only 12%" into 25.3% and ₹27,500 extra, then shows how to pay less: ₹3,720 by saving for 3 months first, up to ₹11,024 from one change by the agent. A monthly calendar reminder helps you keep the saving going |
 | Is it a fresh idea? | EMI calculators need you to know the numbers. Asli Rate starts from what the agent *said*, asks for what they left out, and lets you practise the argument aloud |
@@ -140,7 +140,7 @@ No login, no database, no analytics. To limit usage, the server keeps a count pe
 - Voice notes are tested as WhatsApp-format files made from computer voices, in Chrome and in the iPhone's browser engine on a computer. Older iPhones may not open WhatsApp's format.
 - The calendar file was checked with a separate calendar reader and downloaded in Chrome and in the iPhone's browser engine. It was not yet opened on a real phone.
 - Not yet tried on a real iPhone. The app is written to run from iOS 15.4 up, but only today's engine was tested.
-- Text in Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia was translated by AI (`scripts/translate.mjs`). Our tests check that no number is lost, and that a number never comes with its unit twice ("12 months months", a mistake we found and fixed in six languages), but no native speaker has checked the wording yet.
+- Text in Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia was translated by AI (`scripts/translate.mjs`). Our tests check that no number is lost, and that a number never comes with its unit twice ("12 months months", a mistake we found and fixed in six languages). On 28 December an AI assistant read every line against the English and corrected about 150, including a label that read like an order to borrow. No native speaker has checked the wording yet. The practice agent's lines were recorded before this, so they keep their old wording.
 - The bargaining agent is practice. A real agent may refuse.
 - The rights cards are our plain-language summary of RBI's pages, read on 26 Dec 2026. They are not legal advice.
 - Warnings can miss things. No warning does not mean the offer is safe.

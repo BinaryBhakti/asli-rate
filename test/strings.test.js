@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { LANGUAGES, TEXT } from '../public/strings.js';
 import { ALL } from '../lib/text.js';
 
@@ -16,4 +17,9 @@ test('translations keep every number and every gap to fill', () => {
   const marks = (s) => s.match(/\{\w\}|\d+(?:,\d+)*/g) ?? [];
   const en = leaves(ALL.en);
   for (const code of Object.keys(LANGUAGES).slice(3)) leaves(ALL[code]).forEach((text, i) => { for (const m of marks(en[i])) assert.ok(marks(text).includes(m), `${code}: "${text}" lost ${m}`); });
+});
+
+test('no text pattern that leaves older iPhones with a blank page', () => {
+  const folder = new URL('../public/', import.meta.url); // Safari before 16.4 cannot read (?<= and (?<!, and then runs none of the file
+  for (const f of readdirSync(folder, { recursive: true }).filter((f) => f.endsWith('.js'))) assert.doesNotMatch(readFileSync(new URL(f, folder), 'utf8'), /\(\?<[=!]/, f);
 });

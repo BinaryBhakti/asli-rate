@@ -148,7 +148,9 @@ function cancelRecording() {
   if (recorder?.state === 'recording') { recorder.onstop = null; recorder.stop(); }
   stopMeter?.(); recorder = null;
 }
-const patience = () => AbortSignal.timeout?.(65_000); // our server answers or gives up within 60 s; older iPhones simply wait
+// Our server answers or gives up within 60 s, so after 65 the connection is the problem.
+const patient = () => { const c = new AbortController(); setTimeout(() => c.abort('late'), 65_000); return c; };
+const patience = () => patient().signal;
 async function record({ onStart, onLevel, onSend, onFail, onDone, to = 'check', extra = {} }) {
   if (recorder?.state === 'recording') return recorder.stop();
   let stream;
@@ -190,6 +192,9 @@ async function record({ onStart, onLevel, onSend, onFail, onDone, to = 'check', 
 }
 
 // ---- sound: one voice at a time ----
+// iPhones only let a player speak later, when the answer arrives, if a tap has already touched that same player.
+const player = new Audio();
+addEventListener('click', () => player.load(), { once: true, capture: true });
 let stopVoice;
 const say = (body) => async () => {
   const res = await fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, ...body }), signal: patience() });
@@ -199,29 +204,27 @@ const say = (body) => async () => {
 const clip = (name) => async () => `audio/${name}-${lang === 'hinglish' ? 'hi' : lang}.mp3`; // the agent's recorded lines
 function speaker(name, source, { className = 'talk hear', small = false } = {}) {
   const label = el('span', { className: small ? 'sr' : '' }, name);
-  let player, busy = false;
-  const show = (text, on) => { label.textContent = text; talk.classList.toggle('live', on); };
+  let url, busy = false, on = false;
+  const show = (text, live) => { on = live; label.textContent = text; talk.classList.toggle('live', live); };
   const play = async () => {
     if (busy) return;
-    if (player && !player.paused) { player.pause(); return; }
+    if (on) return stopVoice();
     stopVoice?.();
     busy = true;
     let gone = false;
-    const stop = stopVoice = () => { gone = true; player?.pause(); if (stopVoice === stop) stopVoice = null; };
+    const stop = stopVoice = () => { gone = true; player.pause(); if (on) show(name, false); if (stopVoice === stop) stopVoice = null; };
     try {
-      if (!player) {
-        show(T.preparing, false); talk.classList.add('loading');
-        const audio = new Audio(await source());
-        player = audio;
-        player.onpause = player.onended = () => { player.currentTime = 0; show(name, false); };
-      }
+      if (!url) { show(T.preparing, false); talk.classList.add('loading'); url = await source(); }
       if (gone) return show(name, false);
+      player.src = url;
+      player.onpause = player.onended = stop; // also when a phone call or the lock screen stops it
       await player.play();
       show(T.stop, true);
     } catch (e) {
       // Some phones block sound that starts by itself; the clip is ready, so one tap plays it.
-      show(e.name === 'NotAllowedError' ? name : T.noVoice, false);
-      if (small && e.name !== 'NotAllowedError') live.textContent = T.noVoice;
+      const silent = gone || e.name === 'NotAllowedError';
+      show(silent ? name : T.noVoice, false);
+      if (small && !silent) live.textContent = T.noVoice;
     } finally { busy = false; talk.classList.remove('loading'); }
   };
   const talk = button(className, play, icon('sound'), label);
@@ -466,14 +469,14 @@ async function sendNote(file, isSample = false) {
   hear.talk.className = 'talk';
   screen('q', title, voiceNote, title, el('div', { className: 'mic busy' }, canvas), hear.talk);
   rosette(canvas, '#1d1038'); live.textContent = T.thinking;
-  const mine = reading = new AbortController(), body = new FormData();
+  const mine = reading = patient(), body = new FormData();
   body.set('audio', wav); body.set('lang', lang);
   try {
     const res = await fetch('/api/check', { method: 'POST', body, signal: mine.signal });
     data = await res.json().catch(() => ({}));
     if (!res.ok) code = data.error ?? (res.status === 429 ? 'busy' : 'other');
   } catch { code = 'net'; }
-  if (mine.signal.aborted) return; // the person moved on
+  if (mine.signal.aborted && mine.signal.reason !== 'late') return; // the person moved on
   reading = null;
   if (code) return voiceNote(T.fail[code] ?? T.fail.other);
   reset(); trail = [home, voiceNote];
@@ -532,7 +535,7 @@ async function send(file, isSample = false) {
   const title = el('h1', {}, T.reading), url = small.type === 'application/pdf' ? null : URL.createObjectURL(small);
   screen('q', title, photo, title, el('div', { className: 'scan' }, url ? el('img', { src: url, alt: '' }) : el('b', {}, 'PDF')));
   live.textContent = T.reading;
-  const mine = reading = new AbortController(), body = new FormData();
+  const mine = reading = patient(), body = new FormData();
   body.set('file', small); body.set('lang', lang);
   try {
     const res = await fetch('/api/read', { method: 'POST', body, signal: mine.signal });
@@ -540,7 +543,7 @@ async function send(file, isSample = false) {
     if (!res.ok) code = data.error ?? (res.status === 429 ? 'busy' : 'other');
   } catch { code = 'net'; }
   if (url) URL.revokeObjectURL(url);
-  if (mine.signal.aborted) return; // the person moved on
+  if (mine.signal.aborted && mine.signal.reason !== 'late') return; // the person moved on
   reading = null;
   if (code) return photo(T.fail[code] ?? T.fail.other);
   offer = data.offer; options = data.ask; paper = { fees: data.fees, terms: data.terms }; example = isSample; heard = ''; alsoHeard = []; monthly = null; signs = []; skipped = new Set();

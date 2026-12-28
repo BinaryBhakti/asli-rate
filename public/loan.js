@@ -68,7 +68,7 @@ export function saveFirst(o, months) {
 const plain = (s) => s.normalize('NFD').replace(/\u093c/g, '').replace(/ँ|न्(?=[दत])/g, 'ं').replaceAll('ठ्ठ', 'ट्ठ')
   .replace(/नवे(?!\p{L})/gu, 'नबे').normalize('NFC').toLowerCase()
   .replace(/\p{Nd}/gu, (d) => (d > '9' ? (d.codePointAt() & 15) - 6 : d)) // Indian scripts keep 0-9 at ...6 to ...F
-  .replace(/(?<=[\p{L}\d])-(?=(?:years?|yrs?|months?)(?!\p{L}))/gu, ' '); // "a 2-year loan"
+  .replace(/([\p{L}\d])-(?=(?:years?|yrs?|months?)(?!\p{L}))/gu, '$1 '); // "a 2-year loan"
 
 // Saaras usually writes digits, but sometimes words ("एक लाख"). 1-99 in order.
 const ONE_TO_99 = `
@@ -173,7 +173,7 @@ export function spokenNumbers(text, answer = false) {
   return out;
 }
 
-const FEE_WORD = /(?<![\p{L}\p{M}])(फीस?|चार्ज|प्रोसेसिंग|खर्चा?|fees?|charges?|processing)(?![\p{L}\p{M}])/u;
+const FEE_WORD = /(?:^|[^\p{L}\p{M}])(फीस?|चार्ज|प्रोसेसिंग|खर्चा?|fees?|charges?|processing)(?![\p{L}\p{M}])/u;
 
 const INSURANCE = /बीमा|इ(?:ं|न्)श्?यो?रें?स|insurance/u;
 

@@ -56,7 +56,7 @@ Someone at a phone shop or on a call with a loan agent, who hears "only 12%" and
 
 ## Measured results
 
-Real API calls on 26 and 27 Dec 2026. The voices are clear computer voices in 11 languages, so expect real speech to do worse. Run them yourself with the server on and a key set (they use Sarvam credits).
+Real API calls from 26 to 28 Dec 2026. The voices are clear computer voices in 11 languages, so expect real speech to do worse. Run them yourself with the server on and a key set (they use Sarvam credits).
 
 | What | Tested with | Result |
 |---|---|---|
@@ -125,7 +125,7 @@ Without a key you can still try the sample offer, type an offer, slide "Can it w
 
 The live call needs a voice agent made in Sarvam's dashboard, with an API tool that posts to `/api/rate`, and its own key. Put both in `.env.local` (see `.env.example`). Without them the call button stays hidden.
 
-To deploy, run `vercel deploy --prod` and set `SARVAM_API_KEY` and `SARVAM_AGENT_ID` in the Vercel project. Usage limits are in `lib/limit.js`.
+To deploy, run `vercel deploy --prod` and set `SARVAM_API_KEY` and `SARVAM_AGENT_ID` in the Vercel project, plus `SARVAM_VOICE_KEY` and `SARVAM_VOICE_APP` if you want the live call. Usage limits are in `lib/limit.js`.
 
 ## Privacy
 
